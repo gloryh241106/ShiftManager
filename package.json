@@ -1,0 +1,27 @@
+{
+  "name": "shiftmanager",
+  "private": true,
+  "description": "ShiftManager: shift scheduling for one production team (HCMUS Introduction to Software Engineering, Team 6).",
+  "license": "MIT",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev:api": "npm run dev --workspace backend",
+    "dev:web": "npm run dev --workspace frontend",
+    "lint": "eslint .",
+    "test": "npm test --workspace backend",
+    "test:coverage": "npm run test:coverage --workspace backend",
+    "build": "npm run build --workspace frontend"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^15.14.0"
+  }
+}

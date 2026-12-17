@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+.vercel/
+
+# Local environment files hold secrets; only the .env.example files are committed.
+.env
+.env.*
+!.env.example
+
+# Playwright output
+test-results/
+playwright-report/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
