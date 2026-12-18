@@ -5,12 +5,23 @@
  *   node scripts/db.js reset --yes      empty every public table and delete the @shiftmanager.test Auth users
  *   node scripts/db.js seed [fixture]   load a fixture (default tests/fixtures/fx-base.json) into an empty database
  *
- * Needs in backend/.env: DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY (server only) and SEED_PASSWORD.
+ * Add "--env test" to use backend/.env.test (the Supabase test project) instead of backend/.env.
+ * Needs: DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY (server only) and SEED_PASSWORD.
  */
-require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const fs = require('fs');
 const path = require('path');
 const postgres = require('postgres');
+
+const [command, ...rawArgs] = process.argv.slice(2);
+const envIndex = rawArgs.indexOf('--env');
+const envName = envIndex >= 0 ? rawArgs[envIndex + 1] : '';
+const args = envIndex >= 0 ? rawArgs.filter((_, i) => i !== envIndex && i !== envIndex + 1) : rawArgs;
+const envFile = path.join(__dirname, '..', envName ? `.env.${envName}` : '.env');
+if (!fs.existsSync(envFile)) {
+  console.error(`ERROR: ${envFile} not found`);
+  process.exit(1);
+}
+require('dotenv').config({ path: envFile });
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', '..', 'supabase', 'migrations');
 const DEFAULT_FIXTURE = path.join(__dirname, '..', 'tests', 'fixtures', 'fx-base.json');
@@ -195,11 +206,12 @@ async function seed(args) {
 }
 
 const commands = { migrate, reset, seed };
-const [command, ...args] = process.argv.slice(2);
 if (!commands[command]) {
-  console.error('Usage: node scripts/db.js <migrate|reset|seed> [options]');
+  console.error('Usage: node scripts/db.js <migrate|reset|seed> [--env test] [options]');
   process.exit(1);
 }
+const projectRef = (process.env.SUPABASE_URL || '').replace(/^https:\/\//, '').split('.')[0];
+console.log(`target: ${path.basename(envFile)} (project ${projectRef || 'unknown'})`);
 commands[command](args).catch((error) => {
   console.error(`ERROR: ${error.message}`);
   process.exit(1);
