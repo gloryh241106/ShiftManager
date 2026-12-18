@@ -8,7 +8,10 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "jest",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "db:migrate": "node scripts/db.js migrate",
+    "db:reset": "node scripts/db.js reset",
+    "db:seed": "node scripts/db.js seed"
   },
   "dependencies": {
     "cors": "^2.8.5",

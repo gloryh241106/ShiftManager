@@ -16,7 +16,10 @@
     "lint": "eslint .",
     "test": "npm test --workspace backend",
     "test:coverage": "npm run test:coverage --workspace backend",
-    "build": "npm run build --workspace frontend"
+    "build": "npm run build --workspace frontend",
+    "db:migrate": "npm run db:migrate --workspace backend",
+    "db:reset": "npm run db:reset --workspace backend --",
+    "db:seed": "npm run db:seed --workspace backend"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

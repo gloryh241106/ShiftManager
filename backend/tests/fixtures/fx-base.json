@@ -1,0 +1,1771 @@
+{
+  "id": "FX-BASE",
+  "source": "PA4 Section 2.5: Teams A and B, three shifts per day, positions, qualifications, staffing requirements and baseline availability. All data is invented.",
+  "notes": [
+    "Passwords are not stored here (NFR-02). The seed script reads SEED_PASSWORD from backend/.env.",
+    "week_start_date null marks the weekly template (staffing_requirements) or the baseline declaration (availability_declarations).",
+    "day_of_week: 1 = Monday ... 7 = Sunday. slot_matrix values: AVAILABLE, UNAVAILABLE, PREFER_NOT."
+  ],
+  "teams": [
+    {
+      "ref": "A",
+      "team_name": "Team A"
+    },
+    {
+      "ref": "B",
+      "team_name": "Team B"
+    }
+  ],
+  "accounts": [
+    {
+      "email": "mgr.a@shiftmanager.test",
+      "role": "MANAGER",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "mgr.b@shiftmanager.test",
+      "role": "MANAGER",
+      "team": "B",
+      "is_active": true
+    },
+    {
+      "email": "boss@shiftmanager.test",
+      "role": "BOSS",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a01@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a02@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a03@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a04@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a05@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a06@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a07@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a08@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a09@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a10@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a11@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.a12@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": true
+    },
+    {
+      "email": "emp.b01@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "B",
+      "is_active": true
+    },
+    {
+      "email": "emp.b02@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "B",
+      "is_active": true
+    },
+    {
+      "email": "emp.b03@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "B",
+      "is_active": true
+    },
+    {
+      "email": "emp.b04@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "B",
+      "is_active": true
+    },
+    {
+      "email": "emp.b05@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "B",
+      "is_active": true
+    },
+    {
+      "email": "emp.b06@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "B",
+      "is_active": true
+    },
+    {
+      "email": "emp.off@shiftmanager.test",
+      "role": "EMPLOYEE",
+      "team": "A",
+      "is_active": false
+    },
+    {
+      "email": "norole@shiftmanager.test",
+      "role": null,
+      "team": null,
+      "is_active": null
+    }
+  ],
+  "employee_profiles": [
+    {
+      "email": "emp.a01@shiftmanager.test",
+      "full_name": "Trần Minh An",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a02@shiftmanager.test",
+      "full_name": "Lê Thu Bình",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a03@shiftmanager.test",
+      "full_name": "Phạm Quốc Cường",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a04@shiftmanager.test",
+      "full_name": "Hoàng Mai Dung",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a05@shiftmanager.test",
+      "full_name": "Vũ Đức Em",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a06@shiftmanager.test",
+      "full_name": "Đặng Thị Giang",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a07@shiftmanager.test",
+      "full_name": "Bùi Văn Hải",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a08@shiftmanager.test",
+      "full_name": "Đỗ Ngọc Hạnh",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a09@shiftmanager.test",
+      "full_name": "Ngô Thanh Khoa",
+      "qualifications": [
+        "MACHINE_OPERATOR",
+        "QC_INSPECTOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a10@shiftmanager.test",
+      "full_name": "Dương Thị Lan",
+      "qualifications": [
+        "MACHINE_OPERATOR",
+        "QC_INSPECTOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a11@shiftmanager.test",
+      "full_name": "Lý Văn Long",
+      "qualifications": [
+        "MACHINE_OPERATOR",
+        "QC_INSPECTOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.a12@shiftmanager.test",
+      "full_name": "Hồ Thị Mai",
+      "qualifications": [
+        "MACHINE_OPERATOR",
+        "QC_INSPECTOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.b01@shiftmanager.test",
+      "full_name": "Phan Văn Nam",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.b02@shiftmanager.test",
+      "full_name": "Trịnh Thị Oanh",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.b03@shiftmanager.test",
+      "full_name": "Mai Văn Phát",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.b04@shiftmanager.test",
+      "full_name": "Cao Thị Quyên",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.b05@shiftmanager.test",
+      "full_name": "Tạ Văn Sơn",
+      "qualifications": [
+        "MACHINE_OPERATOR",
+        "QC_INSPECTOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.b06@shiftmanager.test",
+      "full_name": "Lương Thị Tâm",
+      "qualifications": [
+        "MACHINE_OPERATOR",
+        "QC_INSPECTOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    },
+    {
+      "email": "emp.off@shiftmanager.test",
+      "full_name": "Kiều Văn Nghỉ",
+      "qualifications": [
+        "MACHINE_OPERATOR"
+      ],
+      "target_hours_per_week": 40,
+      "history_verified_from": "2026-01-01T00:00:00+07:00",
+      "history_verified_through": "2026-12-13T23:59:59+07:00"
+    }
+  ],
+  "staffing_requirements": [
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D1-MORNING",
+      "day_of_week": 1,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D1-MORNING",
+      "day_of_week": 1,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D1-AFTERNOON",
+      "day_of_week": 1,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D1-AFTERNOON",
+      "day_of_week": 1,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D1-NIGHT",
+      "day_of_week": 1,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D2-MORNING",
+      "day_of_week": 2,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D2-MORNING",
+      "day_of_week": 2,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D2-AFTERNOON",
+      "day_of_week": 2,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D2-AFTERNOON",
+      "day_of_week": 2,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D2-NIGHT",
+      "day_of_week": 2,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D3-MORNING",
+      "day_of_week": 3,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D3-MORNING",
+      "day_of_week": 3,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D3-AFTERNOON",
+      "day_of_week": 3,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D3-AFTERNOON",
+      "day_of_week": 3,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D3-NIGHT",
+      "day_of_week": 3,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D4-MORNING",
+      "day_of_week": 4,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D4-MORNING",
+      "day_of_week": 4,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D4-AFTERNOON",
+      "day_of_week": 4,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D4-AFTERNOON",
+      "day_of_week": 4,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D4-NIGHT",
+      "day_of_week": 4,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D5-MORNING",
+      "day_of_week": 5,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D5-MORNING",
+      "day_of_week": 5,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D5-AFTERNOON",
+      "day_of_week": 5,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D5-AFTERNOON",
+      "day_of_week": 5,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D5-NIGHT",
+      "day_of_week": 5,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D6-MORNING",
+      "day_of_week": 6,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D6-MORNING",
+      "day_of_week": 6,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D6-AFTERNOON",
+      "day_of_week": 6,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D6-AFTERNOON",
+      "day_of_week": 6,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D6-NIGHT",
+      "day_of_week": 6,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D7-MORNING",
+      "day_of_week": 7,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D7-MORNING",
+      "day_of_week": 7,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D7-AFTERNOON",
+      "day_of_week": 7,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 2,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D7-AFTERNOON",
+      "day_of_week": 7,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "QC_INSPECTOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "A",
+      "week_start_date": null,
+      "shift_instance_id": "D7-NIGHT",
+      "day_of_week": 7,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D1-MORNING",
+      "day_of_week": 1,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D1-AFTERNOON",
+      "day_of_week": 1,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D1-NIGHT",
+      "day_of_week": 1,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D2-MORNING",
+      "day_of_week": 2,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D2-AFTERNOON",
+      "day_of_week": 2,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D2-NIGHT",
+      "day_of_week": 2,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D3-MORNING",
+      "day_of_week": 3,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D3-AFTERNOON",
+      "day_of_week": 3,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D3-NIGHT",
+      "day_of_week": 3,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D4-MORNING",
+      "day_of_week": 4,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D4-AFTERNOON",
+      "day_of_week": 4,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D4-NIGHT",
+      "day_of_week": 4,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D5-MORNING",
+      "day_of_week": 5,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D5-AFTERNOON",
+      "day_of_week": 5,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D5-NIGHT",
+      "day_of_week": 5,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D6-MORNING",
+      "day_of_week": 6,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D6-AFTERNOON",
+      "day_of_week": 6,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D6-NIGHT",
+      "day_of_week": 6,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D7-MORNING",
+      "day_of_week": 7,
+      "shift_type": "MORNING",
+      "shift_start_time": "06:00",
+      "shift_end_time": "14:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D7-AFTERNOON",
+      "day_of_week": 7,
+      "shift_type": "AFTERNOON",
+      "shift_start_time": "14:00",
+      "shift_end_time": "22:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    },
+    {
+      "team": "B",
+      "week_start_date": null,
+      "shift_instance_id": "D7-NIGHT",
+      "day_of_week": 7,
+      "shift_type": "NIGHT",
+      "shift_start_time": "22:00",
+      "shift_end_time": "06:00",
+      "position": "MACHINE_OPERATOR",
+      "required_headcount": 1,
+      "is_overtime": false
+    }
+  ],
+  "availability_declarations": [
+    {
+      "email": "emp.a01@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.a02@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.a03@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        }
+      }
+    },
+    {
+      "email": "emp.a04@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "UNAVAILABLE",
+          "AFTERNOON": "UNAVAILABLE",
+          "NIGHT": "UNAVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.a05@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.a06@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.a07@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.a08@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.a09@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.a10@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.a11@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.a12@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.b01@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.b02@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "PREFER_NOT"
+        }
+      }
+    },
+    {
+      "email": "emp.b03@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.b04@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.b05@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    },
+    {
+      "email": "emp.b06@shiftmanager.test",
+      "week_start_date": null,
+      "slot_matrix": {
+        "1": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "2": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "3": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "4": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "5": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "6": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        },
+        "7": {
+          "MORNING": "AVAILABLE",
+          "AFTERNOON": "AVAILABLE",
+          "NIGHT": "AVAILABLE"
+        }
+      }
+    }
+  ]
+}
