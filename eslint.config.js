@@ -4,11 +4,11 @@ const reactHooks = require('eslint-plugin-react-hooks');
 
 module.exports = [
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', 'docs/**', 'pa/**'],
+    ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', 'docs/**', 'pa/**', 'playwright-report/**', 'test-results/**'],
   },
   js.configs.recommended,
   {
-    files: ['eslint.config.js', 'backend/**/*.js'],
+    files: ['eslint.config.js', 'playwright.config.js', 'backend/**/*.js', 'e2e/**/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',

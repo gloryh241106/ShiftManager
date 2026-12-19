@@ -10,6 +10,9 @@ const { createAccountRepository } = require('./modules/identity/accountRepositor
 const identityRoutes = require('./modules/identity/routes');
 const rosterRoutes = require('./modules/roster/routes');
 const coverageRoutes = require('./modules/coverage/routes');
+const schedulingRoutes = require('./modules/scheduling/routes');
+const { createSchedulingService } = require('./modules/scheduling/service');
+const clock = require('./clock');
 
 /**
  * Builds the Express app. Dependencies can be replaced in tests.
@@ -18,6 +21,7 @@ const coverageRoutes = require('./modules/coverage/routes');
 function createApp(deps = {}) {
   const verifyToken = deps.verifyToken || createTokenVerifier(config);
   const accounts = deps.accounts || createAccountRepository(getSql);
+  const scheduling = deps.scheduling || createSchedulingService({ getSql, now: clock.now });
 
   const app = express();
   app.disable('x-powered-by');
@@ -33,6 +37,7 @@ function createApp(deps = {}) {
   app.use('/api', identityRoutes());
   app.use('/api', rosterRoutes(deps.getSql || getSql));
   app.use('/api', coverageRoutes(deps.getSql || getSql));
+  app.use('/api', schedulingRoutes(scheduling));
 
   app.use('/api', (_req, _res, next) => next(notFound()));
   app.use(errorHandler);
