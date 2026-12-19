@@ -8,7 +8,7 @@ module.exports = [
   },
   js.configs.recommended,
   {
-    files: ['eslint.config.js', 'playwright.config.js', 'backend/**/*.js', 'e2e/**/*.js'],
+    files: ['eslint.config.js', 'playwright.config.js', 'api/**/*.js', 'backend/**/*.js', 'e2e/**/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',
