@@ -4,6 +4,7 @@ import LoginPage from './pages/LoginPage';
 import HomePage from './pages/HomePage';
 import { MySchedulePage, ScheduleUpdatesPage, TeamSchedulePage, BossOverviewPage } from './pages/F03Pages';
 import { ReportAbsencePage, AbsenceCoveragePage } from './pages/F04Pages';
+import SchedulingPage from './pages/SchedulingPage';
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth();
@@ -29,6 +30,14 @@ export default function App() {
       <Route path="/schedule/overview" element={<RequireAuth><BossOverviewPage /></RequireAuth>} />
       <Route path="/coverage/report" element={<RequireAuth><ReportAbsencePage /></RequireAuth>} />
       <Route path="/coverage/manage" element={<RequireAuth><AbsenceCoveragePage /></RequireAuth>} />
+      <Route
+        path="/scheduling"
+        element={
+          <RequireAuth>
+            <SchedulingPage />
+          </RequireAuth>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

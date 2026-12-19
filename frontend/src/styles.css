@@ -275,3 +275,77 @@ textarea {
   .prototype-user { width: 100%; margin-left: 0; }
   h1 { font-size: 20px; }
 }
+
+/* S-04 Weekly Scheduling */
+.scheduling .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.scheduling input,
+.scheduling select {
+  width: auto;
+  font: inherit;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #9aa5b1;
+  border-radius: 6px;
+}
+
+.status-message {
+  color: #1f5135;
+}
+
+.confirm {
+  padding: 1rem;
+  margin: 1rem 0;
+  border: 2px solid #b54708;
+  border-radius: 8px;
+  background: #fffaeb;
+}
+
+.confirm button {
+  margin-right: 0.5rem;
+}
+
+button.secondary {
+  background: #ffffff;
+  color: #1d4ed8;
+}
+
+.grid {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.grid caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+
+.grid th,
+.grid td {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #d9e2ec;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* NFR-03: uncovered rows also carry the text "Uncovered", not only the colour. */
+.grid tr.uncovered td {
+  background: #fef3f2;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.4rem;
+  border: 1px solid #b42318;
+  border-radius: 4px;
+  color: #b42318;
+  font-size: 0.85rem;
+}

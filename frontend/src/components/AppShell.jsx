@@ -8,6 +8,7 @@ const NAV = {
     ['S-06 Report Absence', '/coverage/report'],
   ],
   MANAGER: [
+    ['S-04 Weekly Scheduling', '/scheduling'],
     ['S-05 Team Schedule', '/schedule/team'],
     ['S-07 Absence & Coverage', '/coverage/manage'],
   ],
