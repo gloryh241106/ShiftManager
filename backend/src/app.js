@@ -8,6 +8,8 @@ const { notFound } = require('./errors');
 const { createTokenVerifier } = require('./modules/identity/tokenVerifier');
 const { createAccountRepository } = require('./modules/identity/accountRepository');
 const identityRoutes = require('./modules/identity/routes');
+const rosterRoutes = require('./modules/roster/routes');
+const coverageRoutes = require('./modules/coverage/routes');
 
 /**
  * Builds the Express app. Dependencies can be replaced in tests.
@@ -29,6 +31,8 @@ function createApp(deps = {}) {
   const authenticate = createAuthenticate({ verifyToken, findAccount: (id) => accounts.findById(id) });
   app.use('/api', authenticate);
   app.use('/api', identityRoutes());
+  app.use('/api', rosterRoutes(deps.getSql || getSql));
+  app.use('/api', coverageRoutes(deps.getSql || getSql));
 
   app.use('/api', (_req, _res, next) => next(notFound()));
   app.use(errorHandler);

@@ -48,40 +48,56 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="login">
-      <h1>ShiftManager</h1>
-      <form onSubmit={handleSubmit} noValidate aria-describedby="login-message">
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="username"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          aria-invalid={Boolean(fieldErrors.email)}
-          aria-describedby={fieldErrors.email ? 'email-error' : undefined}
-        />
-        {fieldErrors.email && <p id="email-error" className="field-error">{fieldErrors.email}</p>}
+    <div className="login-page">
+      <header className="prototype-header">
+        <div className="prototype-header-inner login-header-inner">
+          <strong className="logo">ShiftManager</strong>
+        </div>
+      </header>
+      <main className="prototype-main login">
+        <h1>Log in to ShiftManager</h1>
+        <div className="card login-card">
+          <form onSubmit={handleSubmit} noValidate aria-describedby="login-message">
+            <div className="fld">
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? 'email-error' : undefined}
+              />
+              {fieldErrors.email && <p id="email-error" className="field-error">{fieldErrors.email}</p>}
+            </div>
 
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-invalid={Boolean(fieldErrors.password)}
-          aria-describedby={fieldErrors.password ? 'password-error' : undefined}
-        />
-        {fieldErrors.password && <p id="password-error" className="field-error">{fieldErrors.password}</p>}
+            <div className="fld">
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.password)}
+                aria-describedby={fieldErrors.password ? 'password-error' : undefined}
+              />
+              {fieldErrors.password && <p id="password-error" className="field-error">{fieldErrors.password}</p>}
+            </div>
 
-        <button type="submit" disabled={busy || !isSupabaseConfigured}>
-          {busy ? 'Logging in…' : 'Log in'}
-        </button>
-        <p id="login-message" role="alert" className="form-message">
-          {!isSupabaseConfigured ? 'Supabase is not configured: copy frontend/.env.example to frontend/.env.' : message}
-        </p>
-      </form>
-    </main>
+            <button className="login-submit" type="submit" disabled={busy || !isSupabaseConfigured}>
+              {busy ? 'Logging in…' : 'Log In'}
+            </button>
+            <p id="login-message" role="alert" className="form-message">
+              {!isSupabaseConfigured ? 'Supabase is not configured: copy frontend/.env.example to frontend/.env.' : message}
+            </p>
+          </form>
+        </div>
+        <div className="card login-note">
+          <p className="muted sm">Accounts are created in advance. If you cannot log in, contact your Manager.</p>
+        </div>
+      </main>
+    </div>
   );
 }

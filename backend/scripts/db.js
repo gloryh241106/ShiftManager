@@ -133,6 +133,113 @@ async function createOrUpdateAuthUser(email, password, existing) {
   return created.id;
 }
 
+async function seedPublishedSchedules(tx) {
+  // F03/F04 fallback only: F02 normally supplies the published schedules.
+  // This is a hard-coded ISO date (YYYY-MM-DD) and should be changed as a unit with
+  // the fallback published timestamps below.
+  const weekStart = '2026-12-21';
+  const teams = await tx`select team_id, team_name from teams order by team_name`;
+  const managers = await tx`select user_id, team_id from users where role='MANAGER'`;
+  const employees = await tx`
+    select u.user_id,u.team_id,p.full_name
+    from users u join employee_profiles p on p.employee_id=u.user_id
+    where u.role='EMPLOYEE' and u.is_active=true
+    order by u.team_id,p.full_name`;
+  const requirements = await tx`
+    select * from staffing_requirements where week_start_date is null order by team_id,day_of_week,shift_start_time`;
+
+  function timeText(value) {
+    if (!value) return '00:00';
+    const text = String(value);
+    return text.includes(':') ? text.slice(0, 5) : text;
+  }
+
+  for (const team of teams) {
+    const manager = managers.find((row) => row.team_id === team.team_id);
+    if (!manager) continue;
+    const teamEmployees = employees.filter((row) => row.team_id === team.team_id);
+    if (teamEmployees.length === 0) continue;
+    const teamRequirements = requirements.filter((row) => row.team_id === team.team_id);
+
+    const slots = [];
+    for (const requirement of teamRequirements) {
+      const dayOffset = requirement.day_of_week - 1;
+      const shiftDate = new Date(`${weekStart}T00:00:00+07:00`);
+      shiftDate.setDate(shiftDate.getDate() + dayOffset);
+      const dateText = shiftDate.toISOString().slice(0, 10);
+      const startText = timeText(requirement.shift_start_time);
+      const endText = timeText(requirement.shift_end_time);
+      const start = new Date(`${dateText}T${startText}:00+07:00`);
+      const end = new Date(`${dateText}T${endText}:00+07:00`);
+      if (end <= start) end.setDate(end.getDate() + 1);
+      for (let slotIndex = 0; slotIndex < requirement.required_headcount; slotIndex += 1) {
+        const [slot] = await tx`
+          insert into staffing_slots (
+            team_id,requirement_id,shift_instance_id,week_start_date,shift_date,
+            shift_type,shift_start,shift_end,position,slot_index,is_overtime
+          ) values (
+            ${team.team_id},${requirement.requirement_id},${requirement.shift_instance_id},
+            ${weekStart},${dateText},${requirement.shift_type},${start},${end},
+            ${requirement.position},${slotIndex},${requirement.is_overtime}
+          ) returning slot_id`;
+        slots.push({
+          ...slot,
+          requirement,
+          shift_date: dateText,
+          effective_start: start,
+          effective_end: end,
+        });
+      }
+    }
+
+    const [previousVersion] = await tx`
+      insert into published_schedule_versions (
+        team_id,week_start_date,version_number,published_by,published_at,is_current
+      ) values (${team.team_id},${weekStart},1,${manager.user_id},${new Date('2026-12-18T17:00:00+07:00')},false)
+      returning version_id`;
+    const [currentVersion] = await tx`
+      insert into published_schedule_versions (
+        team_id,week_start_date,version_number,published_by,published_at,is_current
+      ) values (${team.team_id},${weekStart},2,${manager.user_id},${new Date('2026-12-19T17:00:00+07:00')},true)
+      returning version_id`;
+
+    for (let i = 0; i < slots.length; i += 1) {
+      const slot = slots[i];
+      const previousEmployee = teamEmployees[i % teamEmployees.length];
+      await tx`
+        insert into shift_assignments (
+          version_id,slot_id,employee_id,shift_date,shift_type,position,effective_start,effective_end,is_overtime,status
+        ) values (
+          ${previousVersion.version_id},${slot.slot_id},${previousEmployee.user_id},
+          ${slot.shift_date},${slot.requirement.shift_type},${slot.requirement.position},
+          ${slot.effective_start},${slot.effective_end},${slot.requirement.is_overtime},'PUBLISHED'
+        )`;
+    }
+
+    for (let i = 0; i < slots.length; i += 1) {
+      const slot = slots[i];
+      const employee = i === 0 ? teamEmployees[0] : teamEmployees[(i + 1) % teamEmployees.length];
+      const assignmentPosition = i === 0 ? 'QC_INSPECTOR' : slot.requirement.position;
+      await tx`
+        insert into shift_assignments (
+          version_id,slot_id,employee_id,shift_date,shift_type,position,effective_start,effective_end,is_overtime,status
+        ) values (
+          ${currentVersion.version_id},${slot.slot_id},${employee.user_id},
+          ${slot.shift_date},${slot.requirement.shift_type},${assignmentPosition},
+          ${slot.effective_start},${slot.effective_end},${slot.requirement.is_overtime},'PUBLISHED'
+        )`;
+    }
+    for (const employee of teamEmployees) {
+      await tx`
+        insert into schedule_acknowledgements (version_id,employee_id,status,acknowledged_at)
+        values (${previousVersion.version_id},${employee.user_id},'ACKNOWLEDGED',${new Date('2026-12-18T18:00:00+07:00')})`;
+      await tx`
+        insert into schedule_acknowledgements (version_id,employee_id,status)
+        values (${currentVersion.version_id},${employee.user_id},'PENDING')`;
+    }
+  }
+}
+
 async function seed(args) {
   requireEnv('SEED_PASSWORD');
   const fixturePath = args.find((a) => !a.startsWith('--')) || DEFAULT_FIXTURE;
@@ -182,6 +289,7 @@ async function seed(args) {
         ...rest,
       }));
       await tx`insert into availability_declarations ${tx(declarations)}`;
+      await seedPublishedSchedules(tx);
     });
 
     // PA4 Section 2.5 entry criterion: row counts match the fixture file.

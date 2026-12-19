@@ -55,6 +55,51 @@ Accounts are created by the team (there is no self-registration, FR-19): create 
 Supabase **Authentication**, then add a row with the same id to `users` (and to
 `employee_profiles` for an Employee).
 
+## Implementation notes: F03 and F04
+
+### F03 published roster
+
+- `backend/src/modules/roster/routes.js` reads the team's `is_current` published version.
+- S-02 (`/roster/my`) filters `shift_assignments` by the logged-in Employee and the current
+  version, then joins `staffing_slots` for shift details.
+- S-03 (`/roster/updates`) compares the Employee's assignments in the current and previous
+  versions. Matching slots are `NEW`, missing current slots are `CANCELLED`, and matching slots
+  with a changed shift/position are `CHANGED`. The acknowledgement endpoint updates only the
+  acknowledgement row for the authenticated Employee and requested version.
+- S-05 (`/roster/team`) is available to Manager and Boss and combines employees,
+  assignments and acknowledgement statuses. Boss team selection is read-only.
+- S-08 (`/roster/boss-overview`) summarizes each team's current version, slot/assignment
+  coverage and pending acknowledgements.
+- Frontend routes for these screens are `/schedule/my`, `/schedule/updates`,
+  `/schedule/team` and `/schedule/overview`. The route guard only checks authentication;
+  API `requireRole(...)` is the server-side authorization boundary.
+
+### F04 absence and coverage
+
+- `backend/src/modules/coverage/routes.js` separates Employee and Manager operations.
+- S-06 uses `/coverage/my-assignments` for the logged-in Employee's current assignments,
+  `/coverage/absence` to create an absence report and unresolved coverage request, and
+  `/coverage/offers/me` plus `/coverage/offers/:offerId/respond` for replacement offers.
+- S-07 uses `/coverage/no-show`, `/coverage/requests`, candidate and offer routes for Manager
+  actions. Candidate eligibility checks the team, active account, position qualification and
+  assignment interval conflicts.
+- An Employee offer response can only update a `PENDING` offer for that Employee. Manager
+  confirmation requires the offer to be `ACCEPTED`.
+- Replacement confirmation uses `withTeamLock(...)` and a team-row lock. Inside the transaction,
+  it re-reads the offer/current version, creates the next immutable published version, writes
+  replacement assignments (including partial intervals for mid-shift coverage), resolves the
+  coverage request and updates the offer. The idempotency key prevents a repeated confirmation
+  from creating another version; the transaction should roll back if any write fails.
+- Frontend routes are `/coverage/report` for S-06 and `/coverage/manage` for S-07.
+
+### Seed fallback
+
+`seedPublishedSchedules(tx)` in `backend/scripts/db.js` is a fallback for F03/F04 when F02 is
+not available. `const weekStart = '2026-12-21'` is a hard-coded seed week; change it together
+with seed published timestamps if demo dates need to differ. The fallback creates staffing slots,
+an earlier and a current published version, assignments and acknowledgement rows. It also needs
+published assignment data to be useful for absence/coverage screens.
+
 ## Checks
 
 | Command | What it does |
