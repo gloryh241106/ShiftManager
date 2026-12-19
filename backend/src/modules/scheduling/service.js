@@ -151,7 +151,7 @@ function createSchedulingService({ getSql, now }) {
       const violations = engine.validateDraft(snapshot, draft.assignments);
       // Shifts that have started must keep their official assignment (UC-05 A3).
       for (const slot of snapshot.slots.filter((s) => s.start <= nowMs)) {
-        const official = versionAssignments.find((a) => a.slotId === slot.slotId);
+        const official = snapshot.frozen.find((a) => a.slotId === slot.slotId);
         const drafted = draft.assignments.find((a) => a.slotId === slot.slotId);
         if ((official && official.employeeId) !== (drafted && drafted.employeeId)) {
           violations.push({ slotId: slot.slotId, employeeId: drafted && drafted.employeeId, reasons: ['SHIFT_STARTED'] });
@@ -174,15 +174,16 @@ function createSchedulingService({ getSql, now }) {
           uncoveredWorkerHours: metrics.uncoveredWorkerHours,
         });
       }
-      return repo.publishVersion(tx, {
+      const result = await repo.publishVersion(tx, {
         teamId,
         weekStart,
         managerId,
-        slots: snapshot.slots,
-        assignments: draft.assignments,
+        rows: repo.versionRowsFor(snapshot.slots, draft.assignments, versionAssignments, nowMs),
         previous: version,
         previousAssignments: versionAssignments,
       });
+      await repo.deleteDraft(tx, teamId, weekStart);
+      return result;
     });
     return {
       versionId: published.version_id,

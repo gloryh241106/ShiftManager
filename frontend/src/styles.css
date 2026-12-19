@@ -276,6 +276,11 @@ textarea {
   h1 { font-size: 20px; }
 }
 
+/* Week selection on S-02, S-03, S-05 and S-08 */
+.week-picker { margin-bottom: 12px; }
+.week-picker label { margin: 0; }
+.week-picker select { width: auto; }
+
 /* S-04 Weekly Scheduling */
 .scheduling .toolbar {
   display: flex;

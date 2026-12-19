@@ -20,8 +20,9 @@ const clock = require('./clock');
  */
 function createApp(deps = {}) {
   const verifyToken = deps.verifyToken || createTokenVerifier(config);
+  const now = deps.now || clock.now;
   const accounts = deps.accounts || createAccountRepository(getSql);
-  const scheduling = deps.scheduling || createSchedulingService({ getSql, now: clock.now });
+  const scheduling = deps.scheduling || createSchedulingService({ getSql: deps.getSql || getSql, now });
 
   const app = express();
   app.disable('x-powered-by');
@@ -35,8 +36,8 @@ function createApp(deps = {}) {
   const authenticate = createAuthenticate({ verifyToken, findAccount: (id) => accounts.findById(id) });
   app.use('/api', authenticate);
   app.use('/api', identityRoutes());
-  app.use('/api', rosterRoutes(deps.getSql || getSql));
-  app.use('/api', coverageRoutes(deps.getSql || getSql));
+  app.use('/api', rosterRoutes(deps.getSql || getSql, now));
+  app.use('/api', coverageRoutes(deps.getSql || getSql, now));
   app.use('/api', schedulingRoutes(scheduling));
 
   app.use('/api', (_req, _res, next) => next(notFound()));

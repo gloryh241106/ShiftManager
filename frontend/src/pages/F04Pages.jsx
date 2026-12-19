@@ -12,6 +12,14 @@ function Page({ title, children }) {
   );
 }
 
+/** A datetime-local field holds local time without a zone, so it is converted before it is sent. */
+const toIso = (local) => (local ? new Date(local).toISOString() : undefined);
+
+function toLocalInput(iso) {
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 function format(value) {
   return value ? new Date(value).toLocaleString() : '—';
 }
@@ -37,7 +45,7 @@ export function ReportAbsencePage() {
     try {
       await api('/coverage/absence', {
         method: 'POST',
-        body: JSON.stringify({ assignmentId, reasonCategory, absenceStart: absenceStart || undefined, notes }),
+        body: JSON.stringify({ assignmentId, reasonCategory, absenceStart: toIso(absenceStart), notes }),
       });
       setMessage('Absence reported.');
       await load();
@@ -114,7 +122,11 @@ export function AbsenceCoveragePage() {
     setSelectedRequest(requestId);
     setCandidates([]);
     setOffers([]);
-    if (!requestId) return;
+    setCandidateId('');
+    const request = requests.find((r) => r.request_id === requestId);
+    if (!request) return;
+    setEffectiveStart(toLocalInput(request.uncovered_start));
+    setEffectiveEnd(toLocalInput(request.uncovered_end));
     try {
       const [candidateData, offerData] = await Promise.all([
         api(`/coverage/requests/${requestId}/candidates`),
@@ -139,10 +151,14 @@ export function AbsenceCoveragePage() {
     try {
       await api(`/coverage/requests/${selectedRequest}/offers`, {
         method: 'POST',
-        body: JSON.stringify({ candidateId, effectiveStart, effectiveEnd }),
+        body: JSON.stringify({
+          candidateId,
+          effectiveStart: toIso(effectiveStart),
+          effectiveEnd: toIso(effectiveEnd),
+        }),
       });
       setMessage('Offer sent.');
-      await load();
+      await chooseRequest(selectedRequest);
     } catch (e) { setMessage(e.message); }
   }
 
@@ -153,6 +169,7 @@ export function AbsenceCoveragePage() {
       await api(`/coverage/offers/${offerId}/confirm`, { method: 'POST', body: JSON.stringify({ idempotencyKey: key }) });
       setMessage('Replacement confirmed.');
       await load();
+      await chooseRequest(selectedRequest);
     } catch (e) { setMessage(e.message); }
   }
 
@@ -173,7 +190,7 @@ export function AbsenceCoveragePage() {
       <label htmlFor="coverage-request">Request</label>
       <select id="coverage-request" value={selectedRequest} onChange={(e) => chooseRequest(e.target.value)}>
         <option value="">Select request</option>
-        {requests.map((r) => <option key={r.request_id} value={r.request_id}>{r.shift_date} — {r.shift_type} — {r.position} — {r.status}</option>)}
+        {requests.map((r) => <option key={r.request_id} value={r.request_id}>{r.shift_date} — {r.shift_type} — {r.position} — {r.absent_full_name} — {r.status}</option>)}
       </select>
 
       {selectedRequest && (
