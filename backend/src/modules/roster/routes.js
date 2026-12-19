@@ -145,7 +145,16 @@ function rosterRoutes(getSql, now) {
       const teams = await sql`
         select t.team_id, t.team_name, v.version_id, v.version_number, v.published_at,
           (select count(*)::int from staffing_slots s
-           where s.team_id = t.team_id and s.week_start_date = v.week_start_date) as required_slots,
+           where s.team_id = t.team_id and s.week_start_date = v.week_start_date
+             and exists (
+               select 1 from staffing_requirements r
+               where r.team_id = s.team_id and r.shift_instance_id = s.shift_instance_id and r.position = s.position
+                 and s.slot_index < r.required_headcount
+                 and (r.week_start_date = s.week_start_date
+                   or (r.week_start_date is null and not exists (
+                     select 1 from staffing_requirements w
+                     where w.team_id = s.team_id and w.week_start_date = s.week_start_date and not w.is_overtime))))
+          ) as required_slots,
           (select count(distinct a.slot_id)::int from shift_assignments a
            where a.version_id = v.version_id) as assigned_slots,
           (select count(distinct x.employee_id)::int

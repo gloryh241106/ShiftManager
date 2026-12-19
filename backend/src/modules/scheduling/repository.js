@@ -3,25 +3,32 @@
  * stores drafts and official versions. Dates are read as text to avoid time-zone shifts.
  */
 const crypto = require('crypto');
-const { addDays, shiftInterval, thursdayCutoff } = require('./week');
+const { offerTerms, termsHash } = require('./inputs');
+const { addDays, localTime, shiftInterval, thursdayCutoff, weekOf } = require('./week');
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
 const ms = (date) => (date instanceof Date ? date.getTime() : Date.parse(date));
 
-/** Requirements that apply to the week: week-specific rows if any exist, otherwise the template (FR-21). */
+/**
+ * Requirements that apply to the week: its own ordinary rows if any exist, otherwise the template (FR-21),
+ * plus the overtime shifts posted for that week (FR-22).
+ */
 async function requirementsFor(sql, teamId, weekStart) {
-  const specific = await sql`
-    select * , shift_start_time::text as start_t, shift_end_time::text as end_t
-    from staffing_requirements where team_id = ${teamId} and week_start_date = ${weekStart}`;
-  if (specific.length > 0) return specific;
-  return sql`
-    select * , shift_start_time::text as start_t, shift_end_time::text as end_t
-    from staffing_requirements where team_id = ${teamId} and week_start_date is null`;
+  const rows = await sql`
+    select *, week_start_date::text as week_start, shift_start_time::text as start_t, shift_end_time::text as end_t
+    from staffing_requirements
+    where team_id = ${teamId} and (week_start_date = ${weekStart} or week_start_date is null)`;
+  const ofWeek = rows.filter((r) => r.week_start !== null);
+  const hasOwn = ofWeek.some((r) => !r.is_overtime);
+  return hasOwn ? ofWeek : [...ofWeek, ...rows.filter((r) => r.week_start === null && !r.is_overtime)];
 }
 
-/** Creates the staffing slots of the week (one per required head) and returns the applicable ones. */
-async function ensureSlots(sql, teamId, weekStart) {
-  const requirements = await requirementsFor(sql, teamId, weekStart);
+/**
+ * Creates the staffing slots of the week (one per required head) and returns the applicable ones.
+ * A slot is found by its shift and position, not by requirement_id, so it stays the same slot when the week
+ * gets its own configuration after the template created it.
+ */
+async function ensureSlots(sql, teamId, weekStart, requirements) {
   const rows = [];
   for (const r of requirements) {
     const shiftDate = addDays(weekStart, r.day_of_week - 1);
@@ -47,18 +54,18 @@ async function ensureSlots(sql, teamId, weekStart) {
       insert into staffing_slots ${sql(rows)}
       on conflict (team_id, shift_instance_id, shift_date, shift_type, position, slot_index) do nothing`;
   }
-  const ids = requirements.map((r) => r.requirement_id);
-  if (ids.length === 0) return [];
+  if (requirements.length === 0) return [];
   const slots = await sql`
-    select s.slot_id, s.shift_date::text as shift_date, s.shift_type, s.shift_start, s.shift_end,
-           s.position, s.slot_index, s.is_overtime, r.day_of_week
-    from staffing_slots s
-    join staffing_requirements r on r.requirement_id = s.requirement_id
-    where s.team_id = ${teamId} and s.week_start_date = ${weekStart}
-      and s.requirement_id in ${sql(ids)} and s.slot_index < r.required_headcount
-    order by s.shift_start, s.position, s.slot_index`;
-  return slots.map((s) => ({
+    select slot_id, shift_instance_id, shift_date::text as shift_date, shift_type, shift_start, shift_end,
+           position, slot_index, is_overtime, extract(isodow from shift_date)::int as day_of_week
+    from staffing_slots
+    where team_id = ${teamId} and week_start_date = ${weekStart}
+    order by shift_start, position, slot_index`;
+  const headcount = new Map(requirements.map((r) => [`${r.shift_instance_id}:${r.position}`, r.required_headcount]));
+  const applicable = slots.filter((s) => s.slot_index < (headcount.get(`${s.shift_instance_id}:${s.position}`) || 0));
+  return applicable.map((s) => ({
     slotId: s.slot_id,
+    shiftInstanceId: s.shift_instance_id,
     start: ms(s.shift_start),
     end: ms(s.shift_end),
     shiftDate: s.shift_date,
@@ -114,7 +121,8 @@ async function officialAssignments(sql, teamId, weeks) {
  * Frozen assignments are those of the current version whose shift has already started (UC-05 A3).
  */
 async function loadSnapshot(sql, teamId, weekStart, nowMs) {
-  const slots = await ensureSlots(sql, teamId, weekStart);
+  const requirements = await requirementsFor(sql, teamId, weekStart);
+  const slots = await ensureSlots(sql, teamId, weekStart, requirements);
 
   const people = await sql`
     select u.user_id, p.full_name, p.qualifications, p.target_hours_per_week, p.history_verified_through
@@ -133,37 +141,65 @@ async function loadSnapshot(sql, teamId, weekStart, nowMs) {
     : [];
   const availability = new Map(declarations.map((d) => [d.employee_id, d.slot_matrix]));
 
-  const slotIds = slots.map((s) => s.slotId);
-  const signups = slotIds.length
+  // Approved sign-ups whose consent still matches the offered terms (BR-07, AC-46). A sign-up is for the
+  // overtime shift, so it counts for every position slot of that shift.
+  const offers = new Map(
+    requirements.filter((r) => r.is_overtime).map((r) => [r.shift_instance_id, termsHash(offerTerms(r))]),
+  );
+  const signups = offers.size
     ? await sql`
-        select employee_id, slot_id from overtime_signups
-        where approval_status = 'APPROVED' and slot_id in ${sql(slotIds)}`
+        select o.employee_id, o.terms_version_hash, s.shift_instance_id
+        from overtime_signups o join staffing_slots s on s.slot_id = o.slot_id
+        where o.approval_status = 'APPROVED' and s.team_id = ${teamId}
+          and s.shift_instance_id in ${sql([...offers.keys()])}`
     : [];
+  const approvedSlots = (employeeId) => {
+    const shifts = new Set(
+      signups
+        .filter((o) => o.employee_id === employeeId && o.terms_version_hash === offers.get(o.shift_instance_id))
+        .map((o) => o.shift_instance_id),
+    );
+    return slots.filter((s) => shifts.has(s.shiftInstanceId)).map((s) => s.slotId);
+  };
 
-  const monthStart = `${weekStart.slice(0, 7)}-01`;
-  const yearStart = `${weekStart.slice(0, 4)}-01-01`;
+  // Overtime totals (BR-07): recorded hours, then official assignments after the verified period (PA3 Section 4.1).
+  const monthStart = new Date(localTime(`${weekStart.slice(0, 7)}-01`, '00:00'));
+  const yearStart = new Date(localTime(`${weekStart.slice(0, 4)}-01-01`, '00:00'));
+  const nextMonth = new Date(localTime(addDays(`${weekStart.slice(0, 7)}-28`, 4).slice(0, 8) + '01', '00:00'));
+  const nextYear = new Date(localTime(`${Number(weekStart.slice(0, 4)) + 1}-01-01`, '00:00'));
   const overtime = ids.length
     ? await sql`
+        with worked as (
+          select employee_id, interval_start as s, interval_end as e
+          from work_hour_records where hour_type = 'OVERTIME' and employee_id in ${sql(ids)}
+          union all
+          select a.employee_id, a.effective_start, a.effective_end
+          from shift_assignments a
+          join published_schedule_versions v on v.version_id = a.version_id
+          join employee_profiles p on p.employee_id = a.employee_id
+          where a.is_overtime and v.is_current and v.team_id = ${teamId} and v.week_start_date <> ${weekStart}
+            and a.effective_start > p.history_verified_through and a.employee_id in ${sql(ids)}
+        )
         select employee_id,
-          coalesce(sum(extract(epoch from interval_end - interval_start)) filter (where interval_start >= ${monthStart}::date), 0) / 3600 as month,
-          coalesce(sum(extract(epoch from interval_end - interval_start)), 0) / 3600 as year
-        from work_hour_records
-        where hour_type = 'OVERTIME' and employee_id in ${sql(ids)}
-          and interval_start >= ${yearStart}::date and interval_start < ${weekStart}::date
+          coalesce(sum(extract(epoch from e - s)) filter (where s >= ${monthStart} and s < ${nextMonth}), 0) / 3600 as month,
+          coalesce(sum(extract(epoch from e - s)), 0) / 3600 as year
+        from worked where s >= ${yearStart} and s < ${nextYear}
         group by employee_id`
     : [];
   const overtimeBy = new Map(overtime.map((o) => [o.employee_id, { month: Number(o.month), year: Number(o.year) }]));
 
-  const weekStartMs = Date.parse(`${weekStart}T00:00:00+07:00`);
+  // Hour records must cover every finished week; later hours come from the official assignments above.
+  const lastFinished = [weekStart, weekOf(nowMs)].sort()[0];
+  const verifiedUntil = localTime(lastFinished, '00:00') - 1000;
   const employees = people.map((p) => ({
     employeeId: p.user_id,
     fullName: p.full_name,
     qualifications: p.qualifications || [],
     targetHoursPerWeek: p.target_hours_per_week,
     availability: availability.get(p.user_id) || {},
-    approvedOvertimeSlotIds: signups.filter((s) => s.employee_id === p.user_id).map((s) => s.slot_id),
+    approvedOvertimeSlotIds: approvedSlots(p.user_id),
     overtimeHours: overtimeBy.get(p.user_id) || { month: 0, year: 0 },
-    hourRecordsComplete: ms(p.history_verified_through) >= weekStartMs - 1,
+    hourRecordsComplete: ms(p.history_verified_through) >= verifiedUntil,
   }));
 
   // Rest and overlap across week boundaries (BR-03): official assignments of the adjacent weeks.
@@ -361,6 +397,10 @@ async function publishVersion(tx, { teamId, weekStart, managerId, rows, previous
 
 module.exports = {
   sha256,
+  requirementsFor,
+  ensureSlots,
+  currentVersion,
+  versionAssignments,
   loadSnapshot,
   markDrafting,
   cycleStatus,

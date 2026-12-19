@@ -15,15 +15,18 @@ PostgreSQL, deployed on Vercel (PA3 Section 3, ADR-001).
 ## Repository structure
 
 ```
+api/index.js            Vercel entry point: runs the Express API as one function
 backend/                Express API (CommonJS)
   src/app.js            Builds the app: health check, authentication, module routes
   src/middleware/       Token check, role check, error handler
   src/modules/          One folder per PA3 component (Figure 3.3):
-    identity/           Identity and Accounts (F01): token verification, accounts
-                        scheduling/, roster/ and coverage/ are added with F02 to F04
+    identity/           Login profile, token verification, Employee accounts (F01)
+    scheduling/         Availability, staffing, overtime, drafts and publication (F02)
+    roster/             Published schedules and acknowledgement (F03)
+    coverage/           Absence, offers and replacement (F04)
   tests/                Jest and Supertest tests
 frontend/               React app (Vite); pages follow the PA3 screen list S-01 to S-11
-supabase/migrations/    SQL schema from PA3 Section 5 (17 tables, constraints, indexes)
+supabase/migrations/    SQL schema from PA3 Section 5, plus the audit_logs table
 .github/workflows/      CI: lint, unit tests with coverage and build on every pull request
 docs/                   Design, management and AI usage documents
 pa/                     Phase submissions (T06-PA0 to T06-PA4, .docx and .pdf)
@@ -37,13 +40,15 @@ Requirements: Node.js 20 or later, and a Supabase project.
    ```
    npm install
    ```
-2. Create the database: in the Supabase dashboard open **SQL Editor** and run
-   `supabase/migrations/20261216000000_initial_schema.sql`.
-3. Configure the environment:
-   - copy `backend/.env.example` to `backend/.env` and set `SUPABASE_URL` and `DATABASE_URL`
-     (and `SUPABASE_JWT_SECRET` if the project still uses the legacy JWT secret);
+2. Configure the environment:
+   - copy `backend/.env.example` to `backend/.env` and set `SUPABASE_URL`, `DATABASE_URL` and
+     `SUPABASE_SECRET_KEY` (and `SUPABASE_JWT_SECRET` if the project still uses the legacy JWT secret);
    - copy `frontend/.env.example` to `frontend/.env` and set `VITE_SUPABASE_URL` and
      `VITE_SUPABASE_ANON_KEY`.
+3. Create or update the database. Run this again after pulling a new file in `supabase/migrations/`:
+   ```
+   npm run db:migrate
+   ```
 4. Start the API and the web app in two terminals:
    ```
    npm run dev:api
@@ -51,9 +56,52 @@ Requirements: Node.js 20 or later, and a Supabase project.
    ```
    The web app runs on http://localhost:5173 and forwards `/api` to the API on port 3000.
 
-Accounts are created by the team (there is no self-registration, FR-19): create the user in
-Supabase **Authentication**, then add a row with the same id to `users` (and to
-`employee_profiles` for an Employee).
+There is no self-registration (FR-19). A Manager creates Employee accounts on S-09 and sends each
+Employee a single-use link to set a password. Manager and Boss accounts come from the seed.
+
+## Deploy on Vercel
+
+One Vercel project serves the React build and runs the API under `/api` (PA3 Figure 3.4). The settings
+are in `vercel.json`. The function runs in Seoul (`icn1`) because the database is in `ap-northeast-2`;
+change `regions` if you use a database in another region.
+
+1. The demo account emails are public in this repository, so use a long random `SEED_PASSWORD`. Change it
+   in `backend/.env`, then run `npm run db:passwords`; no other data changes.
+2. In Vercel choose **Add New > Project** and import this repository. Keep the root directory `./`.
+3. Add these environment variables for **Production** only, then deploy:
+
+   | Name | Value |
+   |---|---|
+   | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | same as `frontend/.env` |
+   | `SUPABASE_URL` | same as `backend/.env` |
+   | `DATABASE_URL` | transaction pooler, port 6543; mark it as secret |
+   | `SUPABASE_SECRET_KEY` | mark it as secret; never give it a `VITE_` name |
+
+   `VITE_` values are built into the page, so redeploy after changing them. Do not add `SEED_PASSWORD`.
+   Leave `TEST_CLOCK` out unless the build is a test build with a fixed time.
+4. Every merge into `main` deploys again. Run `npm run db:migrate` first when a merge adds a migration.
+5. Check the deployment with the smoke test of PA4 Section 2.6. Part of it is automated:
+   ```
+   $env:E2E_BASE_URL="https://<your-app>.vercel.app"; npm run test:e2e
+   ```
+   These tests publish new versions for the week of 04/01/2027.
+
+## Implementation notes: S-09, S-10 and S-11
+
+- S-09 `/accounts` (UC-02): the API creates the Supabase Auth user and returns a one-time token.
+  No email is sent and the password never reaches the API. If the profile cannot be saved, the Auth
+  user is removed again. The email cannot be changed after creation.
+- S-10 `/availability` (UC-03): a week is open until Thursday 23:59 before it, or until the first
+  draft is generated. Saving or resetting replaces the declaration of that week.
+- S-11 `/staffing` (UC-04): a week uses its own headcounts, or else the template. A published week is
+  read-only, and changing the template does not change it.
+- Overtime (FR-22): an offer lasts at most 4 hours, because BR-07 allows 4 overtime hours a day. The
+  longer limit for public holidays is not implemented. Consent is tied to a hash of the terms, so
+  changed terms need a new sign-up and approval.
+- Overtime also needs complete hour records: `history_verified_through` must reach the end of the last
+  finished week. FX-BASE is verified through 13/12/2026, so without newer records every overtime
+  assignment is blocked from 21/12/2026. Set `TEST_CLOCK` to a time before that for a demo.
+- `audit_logs` records the Manager, action, target and time of every account, staffing and overtime change.
 
 ## Implementation notes: F03 and F04
 
@@ -109,11 +157,14 @@ start the API with `TEST_CLOCK` set to a time inside a shift of that week.
 | `npm run lint` | ESLint on the backend and the frontend |
 | `npm test` | Backend unit and API tests (Jest, Supertest) |
 | `npm run test:coverage` | The same tests with a coverage report in `backend/coverage/` |
-| `npm run test:integration` | F03/F04 API flow on the Supabase test project (`backend/.env.test`); every change is rolled back |
+| `npm run test:integration` | API flows of F01 to F04 on the Supabase test project (`backend/.env.test`); every change is rolled back |
 | `npm run build` | Production build of the frontend |
 
 GitHub Actions runs lint, the tests with coverage and the build on every pull request
 (`.github/workflows/ci.yml`).
+
+`npm run test:e2e` runs the Playwright tests (UC-01, UC-05) on the local servers and the project in
+`backend/.env`.
 
 ## Older design files in `docs/design/`
 

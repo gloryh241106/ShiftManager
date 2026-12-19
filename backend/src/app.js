@@ -7,10 +7,13 @@ const errorHandler = require('./middleware/errorHandler');
 const { notFound } = require('./errors');
 const { createTokenVerifier } = require('./modules/identity/tokenVerifier');
 const { createAccountRepository } = require('./modules/identity/accountRepository');
+const { createAuthAdmin } = require('./modules/identity/authAdmin');
+const { createAccountService } = require('./modules/identity/accountService');
 const identityRoutes = require('./modules/identity/routes');
 const rosterRoutes = require('./modules/roster/routes');
 const coverageRoutes = require('./modules/coverage/routes');
 const schedulingRoutes = require('./modules/scheduling/routes');
+const inputRoutes = require('./modules/scheduling/inputRoutes');
 const { createSchedulingService } = require('./modules/scheduling/service');
 const clock = require('./clock');
 
@@ -22,7 +25,8 @@ function createApp(deps = {}) {
   const verifyToken = deps.verifyToken || createTokenVerifier(config);
   const now = deps.now || clock.now;
   const accounts = deps.accounts || createAccountRepository(getSql);
-  const scheduling = deps.scheduling || createSchedulingService({ getSql: deps.getSql || getSql, now });
+  const services = { getSql: deps.getSql || getSql, now, authAdmin: deps.authAdmin || createAuthAdmin(config) };
+  const scheduling = deps.scheduling || createSchedulingService(services);
 
   const app = express();
   app.disable('x-powered-by');
@@ -35,10 +39,11 @@ function createApp(deps = {}) {
   // Every route below needs a valid token and an active account with a role (FR-02, FR-03, NFR-04).
   const authenticate = createAuthenticate({ verifyToken, findAccount: (id) => accounts.findById(id) });
   app.use('/api', authenticate);
-  app.use('/api', identityRoutes());
+  app.use('/api', identityRoutes(createAccountService(services)));
   app.use('/api', rosterRoutes(deps.getSql || getSql, now));
   app.use('/api', coverageRoutes(deps.getSql || getSql, now));
   app.use('/api', schedulingRoutes(scheduling));
+  app.use('/api', inputRoutes(services));
 
   app.use('/api', (_req, _res, next) => next(notFound()));
   app.use(errorHandler);
