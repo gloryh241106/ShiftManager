@@ -164,6 +164,9 @@ input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="datetime-local"],
+input[type="date"],
+input[type="time"],
+input[type="number"],
 select,
 textarea {
   width: 100%;
@@ -354,3 +357,25 @@ button.secondary {
   color: #b42318;
   font-size: 0.85rem;
 }
+
+/* S-09, S-10 and S-11 */
+input[readonly] { background: var(--surface-2); }
+[aria-invalid="true"] { border-color: #b42318; }
+h3 { font-size: 15px; margin: 0 0 4px; }
+.status-message:empty,
+.form-message:empty { display: none; }
+.narrow { max-width: 320px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 14px; }
+.actions { gap: 6px; margin-bottom: 8px; }
+td .actions { margin-bottom: 0; flex-wrap: nowrap; }
+.prototype-main .actions button { padding: 4px 9px; font-size: 13px; white-space: nowrap; }
+.plain { border: 0; padding: 0; margin: 0 0 14px; }
+.plain legend { font-weight: 600; font-size: 14px; padding: 0; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.check input { width: 20px; height: 20px; }
+.matrix select { min-width: 118px; padding: 8px 6px; }
+.matrix input { min-width: 62px; }
+.offer { border-top: 1px solid var(--border); padding: 12px 0; }
+.offer p { margin: 2px 0 6px; }
+.table-scroll .matrix th,
+.table-scroll .matrix td { padding: 6px 4px; }

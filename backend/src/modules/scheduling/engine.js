@@ -52,6 +52,14 @@ function indexSnapshot(snapshot) {
   return { slotById, employeeById, commitmentsByEmployee };
 }
 
+/**
+ * Overtime directly before or after a shift of the same day extends that working period, so there is no
+ * rest between the two; the 12-hour daily limit still applies (PA4 TC-69).
+ */
+function extendsShift(a, b) {
+  return (a.isOvertime || b.isOvertime) && a.shiftDate === b.shiftDate && (a.end === b.start || b.end === a.start);
+}
+
 /** Intervals of one employee: commitments outside the week plus the draft's own assignments. */
 function intervalsOf(index, assignments, employeeId, excludeSlotId) {
   const list = [...(index.commitmentsByEmployee.get(employeeId) || [])];
@@ -87,6 +95,7 @@ function checkEligibility(snapshot, index, assignments, slotId, employeeId) {
   }
   if (!reasons.includes('OVERLAP')) {
     for (const o of others) {
+      if (extendsShift(slot, o)) continue;
       const gap = o.start >= slot.end ? o.start - slot.end : slot.start - o.end;
       if (gap < restMs) {
         reasons.push('REST');

@@ -7,14 +7,14 @@ let client;
  * Returns the shared Postgres.js client. It is created on first use so that
  * tests and the health check run without a database.
  * Prepared statements are off because Vercel uses the Supabase transaction
- * pooler (PA3 Section 3.5).
+ * pooler (PA3 Section 3.5). Idle connections close so that they do not fill the pooler.
  */
 function getSql() {
   if (!client) {
     if (!config.databaseUrl) {
       throw new Error('DATABASE_URL is not set. Copy backend/.env.example to backend/.env.');
     }
-    client = postgres(config.databaseUrl, { prepare: false, max: 5 });
+    client = postgres(config.databaseUrl, { prepare: false, ssl: 'require', max: 5, idle_timeout: 20 });
   }
   return client;
 }

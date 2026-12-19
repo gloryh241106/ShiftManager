@@ -4,6 +4,7 @@
  *   node scripts/db.js migrate          apply supabase/migrations/*.sql not applied yet
  *   node scripts/db.js reset --yes      empty every public table and delete the @shiftmanager.test Auth users
  *   node scripts/db.js seed [fixture]   load a fixture (default tests/fixtures/fx-base.json) into an empty database
+ *   node scripts/db.js passwords        give every @shiftmanager.test account the current SEED_PASSWORD
  *
  * Add "--env test" to use backend/.env.test (the Supabase test project) instead of backend/.env.
  * Needs: DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY (server only) and SEED_PASSWORD.
@@ -36,7 +37,7 @@ function requireEnv(...names) {
 
 function connect() {
   requireEnv('DATABASE_URL');
-  return postgres(process.env.DATABASE_URL, { prepare: false, max: 1, onnotice: () => {} });
+  return postgres(process.env.DATABASE_URL, { prepare: false, ssl: 'require', max: 1, onnotice: () => {} });
 }
 
 // --- Supabase Auth admin API -------------------------------------------------
@@ -205,9 +206,19 @@ async function seed(args) {
   }
 }
 
-const commands = { migrate, reset, seed };
+// Gives every @shiftmanager.test account the current SEED_PASSWORD and keeps all other data.
+async function passwords() {
+  requireEnv('SEED_PASSWORD');
+  const users = await listTestAuthUsers();
+  for (const user of users) {
+    await authAdmin('PUT', `/users/${user.id}`, { password: process.env.SEED_PASSWORD });
+  }
+  console.log(`password updated for ${users.length} accounts (*${TEST_DOMAIN})`);
+}
+
+const commands = { migrate, reset, seed, passwords };
 if (!commands[command]) {
-  console.error('Usage: node scripts/db.js <migrate|reset|seed> [--env test] [options]');
+  console.error('Usage: node scripts/db.js <migrate|reset|seed|passwords> [--env test] [options]');
   process.exit(1);
 }
 const projectRef = (process.env.SUPABASE_URL || '').replace(/^https:\/\//, '').split('.')[0];

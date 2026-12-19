@@ -3,22 +3,18 @@
  * (backend/.env.test, seeded with FX-BASE). Everything runs in one transaction that is rolled back.
  * Run: npm run test:integration
  */
-const path = require('path');
-const postgres = require('postgres');
 const request = require('supertest');
 
-const env = require('dotenv').config({ path: path.join(__dirname, '../../.env.test') }).parsed || {};
 const { createApp } = require('../../src/app');
+const { openTestTransaction } = require('./setup');
 
 const HOUR = 3600 * 1000;
 const WEEK_1 = '2027-03-01';
 const WEEK_2 = '2027-03-08';
 const ms = (value) => new Date(value).getTime();
 
-let sql;
+let db;
 let tx;
-let rollback;
-let finished;
 let app;
 let users;
 let nowMs = Date.parse('2027-02-26T12:00:00+07:00');
@@ -79,22 +75,8 @@ const currentRows = (weekStart) => tx`
   order by a.effective_start, a.slot_id, a.employee_id`;
 
 beforeAll(async () => {
-  if (!env.DATABASE_URL) throw new Error('backend/.env.test with DATABASE_URL is required.');
-  sql = postgres(env.DATABASE_URL, { prepare: false, max: 1 });
-  await new Promise((ready, fail) => {
-    finished = sql
-      .begin((t) => {
-        // The API opens its own transactions; inside this one they become savepoints.
-        tx = new Proxy(t, { get: (target, key) => (key === 'begin' ? (_mode, work) => t.savepoint(work) : target[key]) });
-        ready();
-        return new Promise((_resolve, reject) => {
-          rollback = () => reject(new Error('ROLLBACK'));
-        });
-      })
-      .catch((error) => {
-        if (error.message !== 'ROLLBACK') fail(error);
-      });
-  });
+  db = await openTestTransaction();
+  tx = db.tx;
   users = await tx`select user_id, email, role, team_id from users where is_active`;
   app = createApp({
     getSql: () => tx,
@@ -111,11 +93,7 @@ beforeAll(async () => {
   await publishWeek(WEEK_2);
 });
 
-afterAll(async () => {
-  if (rollback) rollback();
-  await finished;
-  await sql?.end();
-});
+afterAll(() => db?.close());
 
 describe('F03 with two published weeks', () => {
   it('shows the next week by default and any published week on request', async () => {

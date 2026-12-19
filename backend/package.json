@@ -12,7 +12,8 @@
     "test:integration": "jest --testMatch \"**/*.itest.js\" --testTimeout 180000",
     "db:migrate": "node scripts/db.js migrate",
     "db:reset": "node scripts/db.js reset",
-    "db:seed": "node scripts/db.js seed"
+    "db:seed": "node scripts/db.js seed",
+    "db:passwords": "node scripts/db.js passwords"
   },
   "dependencies": {
     "cors": "^2.8.5",

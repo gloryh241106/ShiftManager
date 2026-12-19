@@ -6,11 +6,14 @@ const NAV = {
     ['S-02 My Schedule', '/schedule/my'],
     ['S-03 Schedule Updates', '/schedule/updates'],
     ['S-06 Report Absence', '/coverage/report'],
+    ['S-10 Availability & Overtime', '/availability'],
   ],
   MANAGER: [
     ['S-04 Weekly Scheduling', '/scheduling'],
     ['S-05 Team Schedule', '/schedule/team'],
     ['S-07 Absence & Coverage', '/coverage/manage'],
+    ['S-09 Employee Accounts', '/accounts'],
+    ['S-11 Staffing & Overtime', '/staffing'],
   ],
   BOSS: [
     ['S-05 Team Schedule', '/schedule/team'],

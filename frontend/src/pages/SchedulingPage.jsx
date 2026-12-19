@@ -1,24 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppShell from '../components/AppShell';
+import OvertimeOffers from '../components/OvertimeOffers';
 import { api } from '../lib/api';
+import { DAYS, POSITION_LABEL, SHIFT_LABEL, factoryTime, formatDate, nextMonday } from '../lib/schedule';
 
 // S-04 Weekly Scheduling (UC-05; FR-04 to FR-08). Manager only; the API enforces the role and team.
-
-const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const SHIFT_LABEL = { MORNING: 'Morning 06:00–14:00', AFTERNOON: 'Afternoon 14:00–22:00', NIGHT: 'Night 22:00–06:00' };
-const POSITION_LABEL = { MACHINE_OPERATOR: 'Machine Operator', QC_INSPECTOR: 'QC Inspector' };
-
-function nextMonday() {
-  const d = new Date();
-  const add = ((8 - d.getDay()) % 7) || 7;
-  d.setDate(d.getDate() + add);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function formatDate(iso) {
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
-}
 
 export default function SchedulingPage() {
   const [weekStart, setWeekStart] = useState(nextMonday());
@@ -205,6 +191,11 @@ export default function SchedulingPage() {
 
           {week.showing === 'NONE' && <p>No draft or official schedule yet. Generate a draft to start.</p>}
 
+          <OvertimeOffers
+            weekStart={week.weekStart}
+            refresh={`${week.draft?.revision}-${week.currentVersion?.versionNumber}`}
+          />
+
           {week.showing !== 'NONE' && (
             <table className="grid">
               <caption>{editable ? 'Draft assignments (editable)' : 'Official assignments (read only)'}</caption>
@@ -221,7 +212,10 @@ export default function SchedulingPage() {
                   slots.map((slot, i) => {
                     const assigned = assignedBySlot.get(slot.slotId) || '';
                     const qualified = week.employees.filter((e) => e.qualifications.includes(slot.position));
-                    const label = `${DAYS[day]} ${SHIFT_LABEL[slot.shiftType] || slot.shiftType} ${
+                    const shift = slot.isOvertime
+                      ? `Overtime ${factoryTime(slot.start)}–${factoryTime(slot.end)}`
+                      : SHIFT_LABEL[slot.shiftType] || slot.shiftType;
+                    const label = `${DAYS[day]} ${shift} ${
                       POSITION_LABEL[slot.position] || slot.position
                     } ${slot.slotIndex + 1}`;
                     return (
@@ -233,7 +227,7 @@ export default function SchedulingPage() {
                             {formatDate(slot.shiftDate)}
                           </th>
                         )}
-                        <td>{SHIFT_LABEL[slot.shiftType] || slot.shiftType}</td>
+                        <td>{shift}</td>
                         <td>{POSITION_LABEL[slot.position] || slot.position}</td>
                         <td>
                           {editable && !slot.started ? (

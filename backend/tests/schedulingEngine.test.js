@@ -104,6 +104,16 @@ describe('scheduling engine: overtime (BR-07, FR-22)', () => {
     expect(validateDraft(snap, [{ slotId: 'long', employeeId: 'e1' }])[0].reasons).toEqual(['OVERTIME_DAILY']);
   });
 
+  test('counts overtime right after a shift of the same day as one working period (PA4 TC-69)', () => {
+    const slots = [slot('m', 1, 'MORNING'), ot, slot('n', 2, 'MORNING')]; // 06:00-14:00, 14:00-18:00, then 12 h of rest
+    const snap = snapshot(slots, [employee('e1', { approvedOvertimeSlotIds: ['ot'], overtimeHours: { month: 36, year: 196 } })]);
+    const draft = slots.map((s) => ({ slotId: s.slotId, employeeId: 'e1' }));
+    expect(validateDraft(snap, draft)).toEqual([]);
+    const gap = slot('gap', 1, 'AFTERNOON', OP, { isOvertime: true, start: at(1, 15), end: at(1, 18) });
+    const apart = snapshot([slots[0], gap], [employee('e1', { approvedOvertimeSlotIds: ['gap'] })]);
+    expect(validateDraft(apart, [draft[0], { slotId: 'gap', employeeId: 'e1' }])[0].reasons).toEqual(['REST']);
+  });
+
   test('needs an approved sign-up for the overtime shift', () => {
     const snap = snapshot([ot], [employee('e1'), employee('e2', { approvedOvertimeSlotIds: ['ot'] })]);
     expect(generateDraft(snap).assignments).toEqual([{ slotId: 'ot', employeeId: 'e2' }]);
