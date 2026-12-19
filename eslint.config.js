@@ -4,7 +4,7 @@ const reactHooks = require('eslint-plugin-react-hooks');
 
 module.exports = [
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', 'docs/**', 'pa/**', 'playwright-report/**', 'test-results/**'],
+    ignores: ['**/node_modules/**', '**/dist/**', 'backend/coverage/**', 'docs/**', 'pa/**', 'playwright-report/**', 'test-results/**'],
   },
   js.configs.recommended,
   {
