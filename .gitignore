@@ -1,6 +1,6 @@
 node_modules/
 dist/
-coverage/
+/backend/coverage/
 .vercel/
 
 # Local environment files hold secrets; only the .env.example files are committed.

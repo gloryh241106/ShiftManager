@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import AppShell from '../components/AppShell';
 
@@ -22,17 +22,61 @@ function dateOnly(value) {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
 }
 
-export function MySchedulePage() {
+/**
+ * Loads a roster view for the selected week. Without a selection the API picks the current or next
+ * published week. A late response for a week that is no longer selected is ignored.
+ */
+function useRoster(path) {
+  const [week, setWeek] = useState('');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [reloads, setReloads] = useState(0);
   useEffect(() => {
-    api('/roster/my').then(setData).catch((e) => setError(e.message));
-  }, []);
+    let ignore = false;
+    setError('');
+    api(week ? `${path}?weekStart=${week}` : path)
+      .then((result) => { if (!ignore) setData(result); })
+      .catch((e) => {
+        if (ignore) return;
+        setData(null);
+        setError(e.message);
+      });
+    return () => { ignore = true; };
+  }, [path, week, reloads]);
+  const selectWeek = (value) => {
+    if (value === week) return; // nothing to load
+    setData((prev) => prev && { weeks: prev.weeks, loading: true });
+    setWeek(value);
+  };
+  const reload = useCallback(() => setReloads((n) => n + 1), []);
+  return { data, error, setError, week, selectWeek, reload };
+}
+
+function WeekPicker({ data, week, onChange, pendingWeeks = [] }) {
+  if (!data?.weeks?.length) return null;
+  const shown = week || data.weekStart || data.version?.week_start || '';
+  return (
+    <div className="row week-picker">
+      <label htmlFor="roster-week">Week starting</label>
+      <select id="roster-week" value={shown} onChange={(e) => onChange(e.target.value)}>
+        {data.weeks.map((w) => (
+          <option key={w} value={w}>
+            {dateOnly(w)}{pendingWeeks.includes(w) ? ' (to acknowledge)' : ''}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export function MySchedulePage() {
+  const { data, error, week, selectWeek } = useRoster('/roster/my');
   return (
     <Page title="S-02 My Schedule">
       {error && <p className="form-message">{error}</p>}
-      {!data && !error && <p>Loading…</p>}
-      {data && (
+      {((!data && !error) || data?.loading) && <p>Loading…</p>}
+      <WeekPicker data={data} week={week} onChange={selectWeek} />
+      {data && !data.loading && (
         <>
           <p>{data.version ? `Official version ${data.version.version_number}` : 'No published schedule.'}</p>
           <div className="table-scroll">
@@ -40,10 +84,10 @@ export function MySchedulePage() {
               <thead><tr><th>Date</th><th>Shift</th><th>Time</th><th>Position</th></tr></thead>
               <tbody>
                 {data.assignments.map((row) => (
-                  <tr key={row.slot_id}>
+                  <tr key={`${row.slot_id}-${row.effective_start}`}>
                     <td>{dateOnly(row.shift_date)}</td>
                     <td>{row.shift_type}</td>
-                    <td>{dateTime(row.shift_start)}–{dateTime(row.shift_end)}</td>
+                    <td>{dateTime(row.effective_start)}–{dateTime(row.effective_end)}</td>
                     <td>{row.position}</td>
                   </tr>
                 ))}
@@ -57,39 +101,35 @@ export function MySchedulePage() {
 }
 
 export function ScheduleUpdatesPage() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
-  async function load() {
-    try {
-      setError('');
-      const response = await api('/roster/updates');
-      setData({
-        ...response,
-        changes: Array.isArray(response?.changes) ? response.changes : [],
-        acknowledgement: response?.acknowledgement || null,
-      });
-    } catch (e) {
-      setError(e.message || 'Unable to load schedule updates.');
-      setData(null);
-    }
-  }
-  useEffect(() => { load(); }, []);
+  const { data, error, setError, week, selectWeek, reload } = useRoster('/roster/updates');
+  const [saving, setSaving] = useState(false);
   async function acknowledge() {
+    setSaving(true);
     try {
-      // The API updates schedule_acknowledgements for the authenticated Employee.
+      // Stay on this week after the reload, so that the Employee sees the recorded acknowledgement.
       await api(`/roster/versions/${data.version.version_id}/acknowledge`, { method: 'POST' });
-      await load();
+      if (week) reload();
+      else selectWeek(data.weekStart);
     } catch (e) {
       setError(e.message || 'Unable to acknowledge this schedule update.');
+    } finally {
+      setSaving(false);
     }
   }
   return (
     <Page title="S-03 Schedule Updates">
       {error && <p className="form-message">{error}</p>}
-      {!data && !error && <p>Loading…</p>}
+      {((!data && !error) || data?.loading) && <p>Loading…</p>}
+      <WeekPicker data={data} week={week} onChange={selectWeek} pendingWeeks={data?.pendingWeeks} />
+      {data && !data.loading && !data.version && <p>No schedule update needs your acknowledgement.</p>}
       {data?.version && (
         <>
-          <p>Official version {data.version.version_number}</p>
+          <p>
+            Official version {data.version.version_number}
+            {data.comparedWithVersion
+              ? ` · changes since version ${data.comparedWithVersion}, the last one you acknowledged`
+              : ' · first update for you to acknowledge in this week'}
+          </p>
           <div className="table-scroll">
             <table>
               <thead><tr><th>Date</th><th>Shift</th><th>Position</th><th>Status</th></tr></thead>
@@ -100,7 +140,7 @@ export function ScheduleUpdatesPage() {
                     <tr key={`${row.slot_id || index}-${changeType}`}>
                       <td>{dateOnly(row.shift_date)}</td>
                       <td>{row.shift_type || '—'}</td>
-                      <td>{row.assignment_position || row.position || '—'}</td>
+                      <td>{row.position || '—'}</td>
                       <td><span className={`change ${changeType.toLowerCase()}`}>{changeType}</span>
                       </td>
                     </tr>
@@ -111,7 +151,7 @@ export function ScheduleUpdatesPage() {
           </div>
           {data.acknowledgement?.status === 'ACKNOWLEDGED'
             ? <p className="success">Acknowledged at {dateTime(data.acknowledgement.acknowledged_at)}.</p>
-            : <button type="button" onClick={acknowledge}>I have reviewed and acknowledge</button>}
+            : <button type="button" onClick={acknowledge} disabled={saving}>I have reviewed and acknowledge</button>}
         </>
       )}
     </Page>
@@ -119,16 +159,13 @@ export function ScheduleUpdatesPage() {
 }
 
 export function TeamSchedulePage() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    api('/roster/team').then(setData).catch((e) => setError(e.message));
-  }, []);
+  const { data, error, week, selectWeek } = useRoster('/roster/team');
   return (
     <Page title="S-05 Team Schedule">
       {error && <p className="form-message">{error}</p>}
-      {!data && !error && <p>Loading…</p>}
-      {data && (
+      {((!data && !error) || data?.loading) && <p>Loading…</p>}
+      <WeekPicker data={data} week={week} onChange={selectWeek} />
+      {data && !data.loading && (
         <>
           <p>{data.version ? `Official version ${data.version.version_number}` : 'No published schedule.'}</p>
           <div className="table-scroll">
@@ -152,16 +189,13 @@ export function TeamSchedulePage() {
 }
 
 export function BossOverviewPage() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    api('/roster/boss-overview').then(setData).catch((e) => setError(e.message));
-  }, []);
+  const { data, error, week, selectWeek } = useRoster('/roster/boss-overview');
   return (
     <Page title="S-08 Staffing Overview">
       {error && <p className="form-message">{error}</p>}
-      {!data && !error && <p>Loading…</p>}
-      {data && (
+      {((!data && !error) || data?.loading) && <p>Loading…</p>}
+      <WeekPicker data={data} week={week} onChange={selectWeek} />
+      {data && !data.loading && (
         <div className="table-scroll">
           <table>
             <thead><tr><th>Team</th><th>Version</th><th>Coverage</th><th>Pending acknowledgements</th></tr></thead>

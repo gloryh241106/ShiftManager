@@ -28,9 +28,15 @@ function shiftInterval(shiftDate, startTime, endTime) {
   return { start, end };
 }
 
+/** Monday of the local week that contains the given time. */
+function weekOf(nowMs) {
+  const local = new Date(nowMs + 7 * 3600 * 1000);
+  return addDays(local.toISOString().slice(0, 10), -((local.getUTCDay() + 6) % 7));
+}
+
 /** BR-02: the availability cutoff is Thursday 23:59 before the target week. */
 function thursdayCutoff(weekStart) {
   return new Date(localTime(addDays(weekStart, -4), '23:59:00'));
 }
 
-module.exports = { isIsoDate, isMonday, addDays, localTime, shiftInterval, thursdayCutoff };
+module.exports = { isIsoDate, isMonday, addDays, localTime, shiftInterval, weekOf, thursdayCutoff };

@@ -81,10 +81,12 @@ async function currentVersion(sql, teamId, weekStart) {
 
 async function versionAssignments(sql, versionId) {
   const rows = await sql`
-    select slot_id, employee_id, shift_date::text as shift_date, shift_type, position,
-           effective_start, effective_end, is_overtime
-    from shift_assignments where version_id = ${versionId}`;
+    select assignment_id, slot_id, employee_id, shift_date::text as shift_date, shift_type, position,
+           effective_start, effective_end, is_overtime, status
+    from shift_assignments where version_id = ${versionId}
+    order by effective_start, slot_id`;
   return rows.map((r) => ({
+    assignmentId: r.assignment_id,
     slotId: r.slot_id,
     employeeId: r.employee_id,
     shiftDate: r.shift_date,
@@ -93,6 +95,7 @@ async function versionAssignments(sql, versionId) {
     start: ms(r.effective_start),
     end: ms(r.effective_end),
     isOvertime: r.is_overtime,
+    status: r.status,
   }));
 }
 
@@ -188,7 +191,16 @@ async function loadSnapshot(sql, teamId, weekStart, nowMs) {
 
   const version = await currentVersion(sql, teamId, weekStart);
   const versionRows = version ? await versionAssignments(sql, version.version_id) : [];
-  const frozen = versionRows.filter((a) => a.start <= nowMs).map((a) => ({ slotId: a.slotId, employeeId: a.employeeId }));
+  // A mid-shift replacement (UC-09) leaves two people on one started slot. The engine holds one per slot,
+  // so the last one is frozen there and the earlier interval counts as a commitment.
+  const startedSlots = new Set(slots.filter((s) => s.start <= nowMs).map((s) => s.slotId));
+  const frozenBySlot = new Map();
+  const replacedRows = [];
+  for (const a of versionRows.filter((row) => startedSlots.has(row.slotId))) {
+    if (frozenBySlot.has(a.slotId)) replacedRows.push(frozenBySlot.get(a.slotId));
+    frozenBySlot.set(a.slotId, a);
+  }
+  const frozen = [...frozenBySlot.values()].map((a) => ({ slotId: a.slotId, employeeId: a.employeeId }));
 
   const snapshot = {
     slots,
@@ -199,7 +211,11 @@ async function loadSnapshot(sql, teamId, weekStart, nowMs) {
   };
   const inputs = { ...snapshot };
   delete inputs.frozen; // depends on the clock, not on the inputs
-  return { snapshot, snapshotHash: sha256(JSON.stringify(inputs)), version, versionAssignments: versionRows };
+  const snapshotHash = sha256(JSON.stringify(inputs));
+  for (const { employeeId, start, end, shiftDate, isOvertime } of replacedRows) {
+    commitments.push({ employeeId, start, end, shiftDate, isOvertime, inWeek: true });
+  }
+  return { snapshot, snapshotHash, version, versionAssignments: versionRows };
 }
 
 /** Creates the weekly cycle if needed and marks it DRAFTING, which closes availability (BR-02). */
@@ -258,11 +274,30 @@ async function saveDraft(tx, { teamId, weekStart, baseVersionId, revision, conte
   return draft.draft_id;
 }
 
+/** Discards the saved draft after its publication. */
+async function deleteDraft(tx, teamId, weekStart) {
+  await tx`delete from draft_schedules where team_id = ${teamId} and week_start_date = ${weekStart}`;
+}
+
+/**
+ * Official rows for a reviewed draft. Shifts that already started keep their rows from the previous version,
+ * including the shorter intervals of a mid-shift replacement (UC-05 A3, UC-09 A6).
+ */
+function versionRowsFor(slots, assignments, previousAssignments, nowMs) {
+  const slotById = new Map(slots.map((s) => [s.slotId, s]));
+  const started = (slotId) => slotById.has(slotId) && slotById.get(slotId).start <= nowMs;
+  return [
+    ...previousAssignments.filter((a) => started(a.slotId)),
+    ...assignments.filter((a) => !started(a.slotId)).map((a) => ({ ...slotById.get(a.slotId), ...a })),
+  ];
+}
+
 /**
  * Writes a new official version, its assignments and the acknowledgement updates (ADR-002, BR-09).
- * Must run inside the team-locked transaction.
+ * Used by publication (UC-05) and by replacement confirmation (UC-09). Must run inside the
+ * team-locked transaction. `rows` and `previousAssignments` carry slotId, employeeId, start and end.
  */
-async function publishVersion(tx, { teamId, weekStart, managerId, slots, assignments, previous, previousAssignments }) {
+async function publishVersion(tx, { teamId, weekStart, managerId, rows, previous, previousAssignments }) {
   if (previous) {
     await tx`update published_schedule_versions set is_current = false where version_id = ${previous.version_id}`;
   }
@@ -270,15 +305,28 @@ async function publishVersion(tx, { teamId, weekStart, managerId, slots, assignm
     insert into published_schedule_versions (team_id, week_start_date, version_number, published_by, is_current)
     values (${teamId}, ${weekStart}, ${previous ? previous.version_number + 1 : 1}, ${managerId}, true)
     returning version_id, version_number, published_at`;
-  const slotById = new Map(slots.map((s) => [s.slotId, s]));
-  const rows = assignmentRows(slotById, assignments, { version_id: version.version_id, status: 'ASSIGNED' });
-  if (rows.length > 0) await tx`insert into shift_assignments ${tx(rows)}`;
+  if (rows.length > 0) {
+    await tx`insert into shift_assignments ${tx(
+      rows.map((a) => ({
+        version_id: version.version_id,
+        slot_id: a.slotId,
+        employee_id: a.employeeId,
+        shift_date: a.shiftDate,
+        shift_type: a.shiftType,
+        position: a.position,
+        effective_start: new Date(a.start),
+        effective_end: new Date(a.end),
+        is_overtime: a.isOvertime,
+        status: a.status || 'ASSIGNED',
+      })),
+    )}`;
+  }
 
   // BR-09: Employees whose assignments were added, changed or cancelled must acknowledge.
   const keyOf = (list, id) =>
     list
       .filter((a) => a.employeeId === id)
-      .map((a) => a.slotId)
+      .map((a) => `${a.slotId}:${a.start}:${a.end}`)
       .sort()
       .join(',');
   const team = await tx`
@@ -287,7 +335,7 @@ async function publishVersion(tx, { teamId, weekStart, managerId, slots, assignm
   const acks = [];
   const affected = [];
   for (const id of everyone) {
-    const changed = keyOf(assignments, id) !== keyOf(previousAssignments, id);
+    const changed = keyOf(rows, id) !== keyOf(previousAssignments, id);
     if (changed) affected.push(id);
     acks.push({ version_id: version.version_id, employee_id: id, status: changed ? 'PENDING' : 'NOT_REQUIRED' });
   }
@@ -307,7 +355,6 @@ async function publishVersion(tx, { teamId, weekStart, managerId, slots, assignm
     insert into weekly_scheduling_cycles (team_id, week_start_date, thursday_cutoff_at, cycle_status)
     values (${teamId}, ${weekStart}, ${thursdayCutoff(weekStart)}, 'PUBLISHED')
     on conflict (team_id, week_start_date) do update set cycle_status = 'PUBLISHED'`;
-  await tx`delete from draft_schedules where team_id = ${teamId} and week_start_date = ${weekStart}`;
 
   return { ...version, pendingAcknowledgements: affected.length };
 }
@@ -319,5 +366,7 @@ module.exports = {
   cycleStatus,
   findDraft,
   saveDraft,
+  deleteDraft,
+  versionRowsFor,
   publishVersion,
 };

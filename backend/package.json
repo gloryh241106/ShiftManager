@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "test": "jest",
     "test:coverage": "jest --coverage",
+    "test:integration": "jest --testMatch \"**/*.itest.js\" --testTimeout 180000",
     "db:migrate": "node scripts/db.js migrate",
     "db:reset": "node scripts/db.js reset",
     "db:seed": "node scripts/db.js seed"
