@@ -15,7 +15,7 @@ function hashOf(assignments) {
   return repo.sha256(engine.contentKey(assignments));
 }
 
-function createSchedulingService({ getSql, now }) {
+function createSchedulingService({ getSql, now, budgetMs = GENERATION_BUDGET_MS }) {
   /** S-04 state for one week: slots, the saved draft or the current version, and the indicators. */
   async function getWeek(teamId, weekStart) {
     const sql = getSql();
@@ -64,7 +64,15 @@ function createSchedulingService({ getSql, now }) {
     if (snapshot.slots.length === 0) {
       throw new HttpError(422, 'NO_STAFFING_REQUIREMENTS', 'No staffing requirements apply to this week (UC-05 pre-condition).');
     }
-    const result = engine.generateDraft(snapshot, { deadlineMs: Date.now() + GENERATION_BUDGET_MS });
+    const result = engine.generateDraft(snapshot, { deadlineMs: Date.now() + budgetMs });
+    if (result.timedOut) {
+      // UC-05 E3: positions that were not tried must not look like a real shortage.
+      throw new HttpError(
+        503,
+        'GENERATION_TIMEOUT',
+        'The draft could not be completed within the time limit. The saved draft and the official schedule are unchanged.',
+      );
+    }
     const violations = engine.validateDraft(snapshot, result.assignments);
     if (violations.length > 0) {
       // Never expected; a draft that fails validation is not saved (NFR-01: keep existing data).
@@ -84,8 +92,7 @@ function createSchedulingService({ getSql, now }) {
         assignments: result.assignments,
       });
     });
-    const week = await getWeek(teamId, weekStart);
-    return { ...week, timedOut: result.timedOut };
+    return getWeek(teamId, weekStart);
   }
 
   /** UC-05 A1: assign an employee to a slot or leave it unfilled, revalidating hard constraints (FR-06). */

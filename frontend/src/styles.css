@@ -19,7 +19,8 @@
 body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; }
 button, input, select, textarea { font: inherit; }
 
-:focus-visible {
+:focus-visible,
+input:focus-within {
   outline: 3px solid #1d4ed8;
   outline-offset: 2px;
 }
@@ -321,6 +322,8 @@ button.secondary {
   background: #ffffff;
   color: #1d4ed8;
 }
+
+.grid-scroll { overflow-x: auto; } /* at 375 px the table scrolls, not the page (NFR-03) */
 
 .grid {
   width: 100%;

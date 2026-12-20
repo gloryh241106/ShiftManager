@@ -24,17 +24,23 @@ function format(value) {
   return value ? new Date(value).toLocaleString() : '—';
 }
 
+const REASON_LABEL = { ILLNESS: 'Illness', FAMILY: 'Family matter', TRANSPORT: 'Transport problem', OTHER: 'Other' };
+
 export function ReportAbsencePage() {
   const [assignments, setAssignments] = useState([]);
   const [offers, setOffers] = useState([]);
+  const [absences, setAbsences] = useState([]);
   const [assignmentId, setAssignmentId] = useState('');
-  const [reasonCategory, setReasonCategory] = useState('ILLNESS');
+  const [reasonCategory, setReasonCategory] = useState('');
   const [absenceStart, setAbsenceStart] = useState('');
   const [notes, setNotes] = useState('');
   const [message, setMessage] = useState('');
 
   async function load() {
-    const [a, o] = await Promise.all([api('/coverage/my-assignments'), api('/coverage/offers/me')]);
+    const [a, o, r] = await Promise.all([
+      api('/coverage/my-assignments'), api('/coverage/offers/me'), api('/coverage/my-absences'),
+    ]);
+    setAbsences(r.absences);
     setAssignments(a.assignments);
     setOffers(o.offers);
   }
@@ -43,11 +49,11 @@ export function ReportAbsencePage() {
   async function report(event) {
     event.preventDefault();
     try {
-      await api('/coverage/absence', {
+      const { reused } = await api('/coverage/absence', {
         method: 'POST',
         body: JSON.stringify({ assignmentId, reasonCategory, absenceStart: toIso(absenceStart), notes }),
       });
-      setMessage('Absence reported.');
+      setMessage(reused ? 'This absence was already reported.' : 'Absence reported.');
       await load();
     } catch (e) { setMessage(e.message); }
   }
@@ -62,7 +68,7 @@ export function ReportAbsencePage() {
 
   return (
     <Page title="S-06 Report Absence">
-      {message && <p>{message}</p>}
+      <p role="status">{message}</p>
       <form onSubmit={report} className="f04-form">
         <label htmlFor="absence-assignment">Assigned shift</label>
         <select id="absence-assignment" value={assignmentId} onChange={(e) => setAssignmentId(e.target.value)} required>
@@ -70,11 +76,9 @@ export function ReportAbsencePage() {
           {assignments.map((a) => <option key={a.assignment_id} value={a.assignment_id}>{a.shift_date} — {a.shift_type} — {a.position}</option>)}
         </select>
         <label htmlFor="absence-reason">Reason</label>
-        <select id="absence-reason" value={reasonCategory} onChange={(e) => setReasonCategory(e.target.value)}>
-          <option value="ILLNESS">Illness</option>
-          <option value="FAMILY">Family matter</option>
-          <option value="TRANSPORT">Transport problem</option>
-          <option value="OTHER">Other</option>
+        <select id="absence-reason" value={reasonCategory} onChange={(e) => setReasonCategory(e.target.value)} required>
+          <option value="">Select a reason</option>
+          {Object.entries(REASON_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <label htmlFor="absence-start">Absence start (optional)</label>
         <input id="absence-start" type="datetime-local" value={absenceStart} onChange={(e) => setAbsenceStart(e.target.value)} />
@@ -82,6 +86,25 @@ export function ReportAbsencePage() {
         <textarea id="absence-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <button type="submit">Submit absence</button>
       </form>
+      <h2>Reported absences</h2>
+      {absences.length === 0 && <p>No absence has been reported.</p>}
+      {absences.length > 0 && (
+        <div className="table-scroll">
+          <table>
+            <thead><tr><th>Shift</th><th>Absent from</th><th>Reason</th><th>Coverage</th></tr></thead>
+            <tbody>
+              {absences.map((r) => (
+                <tr key={r.report_id}>
+                  <td>{r.shift_date} — {r.shift_type} — {r.position}</td>
+                  <td>{format(r.absence_start)}</td>
+                  <td>{r.report_type === 'NO_SHOW' ? 'No-show recorded by the Manager' : REASON_LABEL[r.reason_category]}</td>
+                  <td>{r.status.replace(/_/g, ' ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <h2>Replacement offers</h2>
       {offers.map((offer) => (
         <div className="card f04-card" key={offer.offer_id}>
@@ -109,6 +132,7 @@ export function AbsenceCoveragePage() {
   const [effectiveEnd, setEffectiveEnd] = useState('');
   const [noShowAssignment, setNoShowAssignment] = useState('');
   const [offers, setOffers] = useState([]);
+  const [versionId, setVersionId] = useState(null); // the official version that the offers were reviewed against
   const [message, setMessage] = useState('');
 
   async function load() {
@@ -134,14 +158,15 @@ export function AbsenceCoveragePage() {
       ]);
       setCandidates(candidateData.candidates);
       setOffers(offerData.offers);
+      setVersionId(offerData.versionId);
     } catch (e) { setMessage(e.message); }
   }
 
   async function noShow(event) {
     event.preventDefault();
     try {
-      await api('/coverage/no-show', { method: 'POST', body: JSON.stringify({ assignmentId: noShowAssignment }) });
-      setMessage('No-show recorded.');
+      const { reused } = await api('/coverage/no-show', { method: 'POST', body: JSON.stringify({ assignmentId: noShowAssignment }) });
+      setMessage(reused ? 'This absence was already recorded.' : 'No-show recorded.');
       await load();
     } catch (e) { setMessage(e.message); }
   }
@@ -162,20 +187,21 @@ export function AbsenceCoveragePage() {
     } catch (e) { setMessage(e.message); }
   }
 
-  async function confirmOffer(offerId) {
+  async function changeOffer(offerId, action, done) {
     try {
-      // A fresh key makes retries identifiable to the API confirmation flow.
-      const key = crypto.randomUUID();
-      await api(`/coverage/offers/${offerId}/confirm`, { method: 'POST', body: JSON.stringify({ idempotencyKey: key }) });
-      setMessage('Replacement confirmed.');
-      await load();
-      await chooseRequest(selectedRequest);
+      // The key makes retries identifiable to the API confirmation flow.
+      const body = action === 'confirm' ? { idempotencyKey: crypto.randomUUID(), reviewedVersionId: versionId } : {};
+      await api(`/coverage/offers/${offerId}/${action}`, { method: 'POST', body: JSON.stringify(body) });
+      setMessage(done);
     } catch (e) { setMessage(e.message); }
+    // A rejected confirmation can also change the offer, so the lists are read again in both cases.
+    await load().catch((e) => setMessage(e.message));
+    await chooseRequest(selectedRequest);
   }
 
   return (
     <Page title="S-07 Absence & Coverage">
-      {message && <p>{message}</p>}
+      <p role="status">{message}</p>
       <h2>Record no-show</h2>
       <form onSubmit={noShow} className="f04-form">
         <label htmlFor="no-show-assignment">Assignment</label>
@@ -212,8 +238,13 @@ export function AbsenceCoveragePage() {
             <div className="card f04-card" key={offer.offer_id}>
               <strong>{offer.full_name}</strong>
               <p>{format(offer.effective_start)} to {format(offer.effective_end)} · {offer.status}</p>
-              {offer.status === 'ACCEPTED' && (
-                <button type="button" onClick={() => confirmOffer(offer.offer_id)}>Confirm replacement</button>
+              {['PENDING', 'ACCEPTED'].includes(offer.status) && (
+                <div className="row">
+                  {offer.status === 'ACCEPTED' && (
+                    <button type="button" onClick={() => changeOffer(offer.offer_id, 'confirm', 'Replacement confirmed.')}>Confirm replacement</button>
+                  )}
+                  <button type="button" onClick={() => changeOffer(offer.offer_id, 'cancel', 'Offer cancelled.')}>Cancel offer</button>
+                </div>
               )}
             </div>
           ))}

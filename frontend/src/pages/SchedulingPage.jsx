@@ -59,12 +59,7 @@ export default function SchedulingPage() {
     try {
       const result = await api(`/scheduling/weeks/${weekStart}/draft`, { method: 'POST' });
       setWeek(result);
-      setMessage({
-        kind: 'ok',
-        text: result.timedOut
-          ? 'The time limit was reached. The draft is valid but some positions may be uncovered.'
-          : 'Draft generated and saved. It is not published yet.',
-      });
+      setMessage({ kind: 'ok', text: 'Draft generated and saved. It is not published yet.' });
     } catch (err) {
       setMessage({ kind: 'error', text: err.message });
     } finally {
@@ -160,6 +155,14 @@ export default function SchedulingPage() {
           <p id="shortage-title">
             <strong>{shortage}</strong> Uncovered positions stay marked as Uncovered after publication.
           </p>
+          <ul>
+            {week.slots.filter((slot) => uncovered.has(slot.slotId)).map((slot) => (
+              <li key={slot.slotId}>
+                {DAYS[slot.dayOfWeek]} {slot.isOvertime ? 'Overtime' : SHIFT_LABEL[slot.shiftType] || slot.shiftType}{' '}
+                {POSITION_LABEL[slot.position] || slot.position} {slot.slotIndex + 1}
+              </li>
+            ))}
+          </ul>
           <button type="button" onClick={() => publish(true)} disabled={busy}>
             Publish anyway
           </button>
@@ -197,6 +200,7 @@ export default function SchedulingPage() {
           />
 
           {week.showing !== 'NONE' && (
+            <div className="grid-scroll">
             <table className="grid">
               <caption>{editable ? 'Draft assignments (editable)' : 'Official assignments (read only)'}</caption>
               <thead>
@@ -260,9 +264,11 @@ export default function SchedulingPage() {
                 )}
               </tbody>
             </table>
+            </div>
           )}
 
           {week.showing !== 'NONE' && (
+            <div className="grid-scroll">
             <table className="grid">
               <caption>Workload and fairness (target week plus history)</caption>
               <thead>
@@ -286,6 +292,7 @@ export default function SchedulingPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </>
       )}

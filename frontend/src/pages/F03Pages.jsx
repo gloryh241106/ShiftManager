@@ -28,13 +28,15 @@ function dateOnly(value) {
  */
 function useRoster(path) {
   const [week, setWeek] = useState('');
+  const [versionNumber, setVersionNumber] = useState(''); // '' is the current version
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [reloads, setReloads] = useState(0);
   useEffect(() => {
     let ignore = false;
     setError('');
-    api(week ? `${path}?weekStart=${week}` : path)
+    const query = [week && `weekStart=${week}`, versionNumber && `version=${versionNumber}`].filter(Boolean).join('&');
+    api(query ? `${path}?${query}` : path)
       .then((result) => { if (!ignore) setData(result); })
       .catch((e) => {
         if (ignore) return;
@@ -42,14 +44,19 @@ function useRoster(path) {
         setError(e.message);
       });
     return () => { ignore = true; };
-  }, [path, week, reloads]);
+  }, [path, week, versionNumber, reloads]);
   const selectWeek = (value) => {
     if (value === week) return; // nothing to load
     setData((prev) => prev && { weeks: prev.weeks, loading: true });
     setWeek(value);
+    setVersionNumber('');
+  };
+  const selectVersion = (number, ofWeek) => {
+    setWeek(ofWeek);
+    setVersionNumber(number);
   };
   const reload = useCallback(() => setReloads((n) => n + 1), []);
-  return { data, error, setError, week, selectWeek, reload };
+  return { data, error, setError, week, selectWeek, selectVersion, reload };
 }
 
 function WeekPicker({ data, week, onChange, pendingWeeks = [] }) {
@@ -70,7 +77,7 @@ function WeekPicker({ data, week, onChange, pendingWeeks = [] }) {
 }
 
 export function MySchedulePage() {
-  const { data, error, week, selectWeek } = useRoster('/roster/my');
+  const { data, error, week, selectWeek, selectVersion } = useRoster('/roster/my');
   return (
     <Page title="S-02 My Schedule">
       {error && <p className="form-message">{error}</p>}
@@ -78,7 +85,23 @@ export function MySchedulePage() {
       <WeekPicker data={data} week={week} onChange={selectWeek} />
       {data && !data.loading && (
         <>
-          <p>{data.version ? `Official version ${data.version.version_number}` : 'No published schedule.'}</p>
+          {!data.version && <p>No published schedule.</p>}
+          {data.version && (
+            <div className="row week-picker">
+              <label htmlFor="roster-version">Version</label>
+              <select
+                id="roster-version"
+                value={data.version.version_number}
+                onChange={(e) => selectVersion(e.target.value, data.version.week_start)}
+              >
+                {data.versions.map((v) => (
+                  <option key={v.version_id} value={v.version_number}>
+                    {v.version_number} ({v.is_current ? 'current official version' : 'replaced'})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="table-scroll">
             <table>
               <thead><tr><th>Date</th><th>Shift</th><th>Time</th><th>Position</th></tr></thead>
@@ -126,7 +149,9 @@ export function ScheduleUpdatesPage() {
         <>
           <p>
             Official version {data.version.version_number}
-            {data.comparedWithVersion
+            {data.acknowledgement?.status === 'NOT_REQUIRED'
+              ? ' · no change for you, so no acknowledgement is needed'
+              : data.comparedWithVersion
               ? ` · changes since version ${data.comparedWithVersion}, the last one you acknowledged`
               : ' · first update for you to acknowledge in this week'}
           </p>
@@ -149,9 +174,13 @@ export function ScheduleUpdatesPage() {
               </tbody>
             </table>
           </div>
-          {data.acknowledgement?.status === 'ACKNOWLEDGED'
-            ? <p className="success">Acknowledged at {dateTime(data.acknowledgement.acknowledged_at)}.</p>
-            : <button type="button" onClick={acknowledge} disabled={saving}>I have reviewed and acknowledge</button>}
+          {data.acknowledgement?.acknowledged_at && (
+            <p className="success">
+              {data.acknowledgement.status === 'NOT_REQUIRED' && `Version ${data.comparedWithVersion}: `}
+              Acknowledged at {dateTime(data.acknowledgement.acknowledged_at)}.
+            </p>
+          )}
+          {data.acknowledgement?.status === 'PENDING' && <button type="button" onClick={acknowledge} disabled={saving}>I have reviewed and acknowledge</button>}
         </>
       )}
     </Page>
@@ -198,19 +227,41 @@ export function BossOverviewPage() {
       {data && !data.loading && (
         <div className="table-scroll">
           <table>
-            <thead><tr><th>Team</th><th>Version</th><th>Coverage</th><th>Pending acknowledgements</th></tr></thead>
+            <thead><tr><th>Team</th><th>Version</th><th>Coverage</th><th>Uncovered</th><th>Absences</th><th>Pending acknowledgements</th></tr></thead>
             <tbody>
               {data.teams.map((team) => (
                 <tr key={team.team_id}>
                   <td>{team.team_name}</td>
                   <td>{team.version_number || '—'}</td>
                   <td>{team.required_slots ? `${team.assigned_slots}/${team.required_slots}` : '—'}</td>
+                  <td>{team.version_id ? team.required_slots - team.assigned_slots : '—'}</td>
+                  <td>{team.absences ?? 0}</td>
                   <td>{team.pending_acknowledgements ?? 0}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+      {data && !data.loading && (
+        <>
+          <h2>Workload</h2>
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Team</th><th>Employee</th><th>Scheduled hours</th><th>Night shifts</th></tr></thead>
+              <tbody>
+                {data.workload.map((row) => (
+                  <tr key={row.user_id}>
+                    <td>{data.teams.find((team) => team.team_id === row.team_id)?.team_name}</td>
+                    <td>{row.full_name}</td>
+                    <td>{Math.round(row.hours * 10) / 10}</td>
+                    <td>{row.nights}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </Page>
   );
