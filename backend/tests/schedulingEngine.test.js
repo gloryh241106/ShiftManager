@@ -133,6 +133,30 @@ describe('scheduling engine: overtime (BR-07, FR-22)', () => {
   });
 });
 
+describe('scheduling engine: overtime limits (PA4 TC-66, rules d-03 and d-04)', () => {
+  // A 4-hour block after the Morning shift: 12 hours in the day, exactly at the limit.
+  const block = (minutes) => slot('ot', 1, 'AFTERNOON', OP, { isOvertime: true, end: at(1, 14) + minutes * 60 * 1000 });
+  const reasonsFor = (slots, recorded = { month: 0, year: 0 }) => {
+    const snap = snapshot(slots, [employee('e1', { approvedOvertimeSlotIds: ['ot'], overtimeHours: recorded })]);
+    const draft = slots.map((s) => ({ slotId: s.slotId, employeeId: 'e1' }));
+    return validateDraft(snap, draft).find((v) => v.slotId === 'ot')?.reasons || [];
+  };
+  const longMorning = { ...slot('m', 1, 'MORNING'), start: at(1, 6) - 60 * 1000 }; // 8 h 01 min
+
+  test.each([
+    ['4 h of overtime', [block(240)], undefined, []],
+    ['4 h 01 min of overtime', [block(241)], undefined, ['OVERTIME_DAILY']],
+    ['12 h in the day', [slot('m', 1, 'MORNING'), block(240)], undefined, []],
+    ['12 h 01 min in the day', [longMorning, block(240)], undefined, ['DAILY_HOURS']],
+    ['40 h in the month', [block(240)], { month: 36, year: 36 }, []],
+    ['more than 40 h in the month', [block(240)], { month: 36 + 1 / 60, year: 37 }, ['OVERTIME_MONTHLY']],
+    ['200 h in the year', [block(240)], { month: 0, year: 196 }, []],
+    ['more than 200 h in the year', [block(240)], { month: 0, year: 196 + 1 / 60 }, ['OVERTIME_YEARLY']],
+  ])('%s', (_title, slots, recorded, expected) => {
+    expect(reasonsFor(slots, recorded)).toEqual(expected);
+  });
+});
+
 describe('scheduling engine: soft goals and fairness (BR-04, FR-05)', () => {
   test('prefers an employee without a Prefer Not conflict, but still covers the slot', () => {
     const preferNot = { 1: { MORNING: 'PREFER_NOT' } };

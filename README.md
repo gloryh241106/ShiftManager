@@ -109,7 +109,8 @@ change `regions` if you use a database in another region.
 
 - `backend/src/modules/roster/routes.js` reads the `is_current` version of the selected
   week (`?weekStart=YYYY-MM-DD`). Without a week it uses the current or next published week.
-  Every response lists the published weeks for the week picker.
+  Every response lists the published weeks for the week picker. S-02 also opens earlier versions of
+  the week (`?version=n`).
 - S-02 (`/roster/my`) filters `shift_assignments` by the logged-in Employee and the current
   version, then joins `staffing_slots` for shift details.
 - S-03 (`/roster/updates`) compares the latest version that affects the Employee with the last
@@ -119,7 +120,8 @@ change `regions` if you use a database in another region.
 - S-05 (`/roster/team`) is available to Manager and Boss and combines employees,
   assignments and acknowledgement statuses. Boss team selection is read-only.
 - S-08 (`/roster/boss-overview`) summarizes each team's current version, slot/assignment
-  coverage and pending acknowledgements.
+  coverage, uncovered positions, number of absences, pending acknowledgements and workload. It never
+  shows who was absent or why.
 - Frontend routes for these screens are `/schedule/my`, `/schedule/updates`,
   `/schedule/team` and `/schedule/overview`. The route guard only checks authentication;
   API `requireRole(...)` is the server-side authorization boundary.
@@ -128,14 +130,17 @@ change `regions` if you use a database in another region.
 
 - `backend/src/modules/coverage/routes.js` separates Employee and Manager operations.
 - S-06 uses `/coverage/my-assignments` for the logged-in Employee's current assignments,
-  `/coverage/absence` to create an absence report and unresolved coverage request, and
+  `/coverage/absence` to create an absence report and its coverage request in one transaction (a
+  repeated report returns the open request), `/coverage/my-absences` for past reports, and
   `/coverage/offers/me` plus `/coverage/offers/:offerId/respond` for replacement offers.
 - S-07 uses `/coverage/no-show`, `/coverage/requests`, candidate and offer routes for Manager
   actions. Candidate eligibility uses the F02 engine (`checkEligibility`): qualification,
   availability, overlap, 12-hour rest and working-hour limits (BR-03, BR-07). It is checked for the
   candidate list, when the offer is sent and again at confirmation.
 - An Employee offer response can only update a `PENDING` offer for that Employee. Manager
-  confirmation requires the offer to be `ACCEPTED`.
+  confirmation requires the offer to be `ACCEPTED`. A Manager can cancel an active offer.
+- Offers become `EXPIRED` and unresolved requests `UNRESOLVED_AT_SHIFT_END` after the shift ends. The
+  API does this when coverage data is next read or changed; there is no background job.
 - Replacement confirmation uses `withTeamLock(...)` and a team-row lock. Inside the transaction,
   it re-reads the offer/current version, creates the next immutable published version with the
   same function as F02 publication (so only affected Employees must acknowledge), writes
@@ -157,14 +162,20 @@ start the API with `TEST_CLOCK` set to a time inside a shift of that week.
 | `npm run lint` | ESLint on the backend and the frontend |
 | `npm test` | Backend unit and API tests (Jest, Supertest) |
 | `npm run test:coverage` | The same tests with a coverage report in `backend/coverage/` |
-| `npm run test:integration` | API flows of F01 to F04 on the Supabase test project (`backend/.env.test`); every change is rolled back |
+| `npm run test:integration` | API flows of F01 to F04 on the Supabase test project (`backend/.env.test`); changes are rolled back, except the concurrency tests, which use their own team and delete it |
 | `npm run build` | Production build of the frontend |
 
 GitHub Actions runs lint, the tests with coverage and the build on every pull request
 (`.github/workflows/ci.yml`).
 
-`npm run test:e2e` runs the Playwright tests (UC-01, UC-05) on the local servers and the project in
-`backend/.env`.
+`npm run test:e2e` runs the Playwright tests (UC-01, UC-05, NFR-03) on the local servers and the
+project in `backend/.env`. With `E2E_BASE_URL` it also measures the response times of NFR-01.
+
+The integration tests take a long time because the database is remote. Run one file with, for
+example, `npm run test:integration -- roster`. Run `datasets` (NFR-01, draft generation) alone.
+
+Turn off "Allow new users to sign up" in the Supabase Authentication settings. Only a Manager creates
+accounts, and TC-19 checks this setting.
 
 ## Older design files in `docs/design/`
 

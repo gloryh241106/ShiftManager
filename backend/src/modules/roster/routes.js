@@ -36,13 +36,25 @@ async function employeeAssignments(sql, versionId, employeeId) {
 function rosterRoutes(getSql, now) {
   const router = express.Router();
 
+  // The current version by default; ?version=n opens an earlier version of the week (FR-10, AC-39).
   router.get('/roster/my', requireRole('EMPLOYEE'), async (req, res, next) => {
     try {
       const sql = getSql();
       const weeks = await publishedWeeks(sql, req.user.teamId);
-      const version = chooseWeek(weeks, req.query.weekStart, now());
+      const current = chooseWeek(weeks, req.query.weekStart, now());
+      const versions = current
+        ? await sql`
+            select week_start_date::text as week_start, version_id, version_number, published_at, is_current
+            from published_schedule_versions
+            where team_id = ${req.user.teamId} and week_start_date = ${current.week_start}
+            order by version_number desc`
+        : [];
+      const version = req.query.version === undefined
+        ? current
+        : versions.find((v) => String(v.version_number) === req.query.version);
+      if (version === undefined) throw notFound('This version does not exist.');
       const assignments = version ? await employeeAssignments(sql, version.version_id, req.user.userId) : [];
-      res.json({ weeks: weekList(weeks), version, assignments });
+      res.json({ weeks: weekList(weeks), versions, version, assignments });
     } catch (error) { next(error); }
   });
 
@@ -64,6 +76,18 @@ function rosterRoutes(getSql, now) {
       const ofWeek = history.filter((h) => h.week_start === selected?.week_start);
       const applicable = ofWeek.find((h) => h.status === 'PENDING' || h.status === 'ACKNOWLEDGED');
       const response = { weeks: weekList(weeks), pendingWeeks, weekStart: selected?.week_start || null };
+      const latest = ofWeek[0];
+      if (latest?.status === 'NOT_REQUIRED' && applicable?.status !== 'PENDING') {
+        // The latest version changed nothing for this Employee since their last acknowledgement (AC-38).
+        const { week_start, version_id, version_number, published_at, status } = latest;
+        return res.json({
+          ...response,
+          version: { week_start, version_id, version_number, published_at },
+          comparedWithVersion: applicable ? applicable.version_number : null,
+          changes: [],
+          acknowledgement: { status, acknowledged_at: applicable ? applicable.acknowledged_at : null },
+        });
+      }
       if (!applicable) return res.json({ ...response, version: null, changes: [], acknowledgement: null });
 
       const base = ofWeek.find((h) => h.status === 'ACKNOWLEDGED' && h.version_number < applicable.version_number);
@@ -161,12 +185,29 @@ function rosterRoutes(getSql, now) {
            from schedule_acknowledgements x
            join published_schedule_versions w on w.version_id = x.version_id
            where w.team_id = t.team_id and w.week_start_date = v.week_start_date
-             and x.status = 'PENDING') as pending_acknowledgements
+             and x.status = 'PENDING') as pending_acknowledgements,
+          -- Only the number: the Boss never sees who was absent or why (NFR-04).
+          (select count(distinct (r.slot_id, o.employee_id))::int
+           from absence_reports r
+           join shift_assignments o on o.assignment_id = r.origin_assignment_id
+           join staffing_slots s on s.slot_id = r.slot_id
+           where s.team_id = t.team_id and s.week_start_date = v.week_start_date) as absences
         from teams t
         left join published_schedule_versions v
           on v.team_id = t.team_id and v.is_current and v.week_start_date = ${weekStart}::date
         order by t.team_name`;
-      res.json({ weeks: weekList(weeks), weekStart, teams });
+      const workload = await sql`
+        select v.team_id, u.user_id, p.full_name,
+          coalesce(sum(extract(epoch from a.effective_end - a.effective_start)) / 3600, 0)::float as hours,
+          count(*) filter (where a.shift_type = 'NIGHT')::int as nights
+        from published_schedule_versions v
+        join users u on u.team_id = v.team_id and u.role = 'EMPLOYEE' and u.is_active
+        join employee_profiles p on p.employee_id = u.user_id
+        left join shift_assignments a on a.version_id = v.version_id and a.employee_id = u.user_id
+        where v.is_current and v.week_start_date = ${weekStart}::date
+        group by v.team_id, u.user_id, p.full_name
+        order by p.full_name`;
+      res.json({ weeks: weekList(weeks), weekStart, teams, workload });
     } catch (error) { next(error); }
   });
 

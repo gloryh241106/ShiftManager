@@ -1,3 +1,4 @@
+/* global localStorage */
 const path = require('path');
 const { expect } = require('@playwright/test');
 
@@ -19,4 +20,12 @@ async function loginAs(page, email) {
   await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible();
 }
 
-module.exports = { login, loginAs };
+/** The Supabase session that the app keeps in the browser, or null after logout. */
+async function storedSession(page) {
+  return page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => /^sb-.+-auth-token$/.test(k));
+    return key ? JSON.parse(localStorage.getItem(key)) : null;
+  });
+}
+
+module.exports = { login, loginAs, storedSession };

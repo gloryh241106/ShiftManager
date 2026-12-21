@@ -2,8 +2,9 @@
 const OFFSET = '+07:00';
 const DAY = 24 * 3600 * 1000;
 
+/** A calendar date from the year 2000; a date field sends years such as 0002 while the user is still typing. */
 function isIsoDate(value) {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+  return typeof value === 'string' && /^2\d{3}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 }
 
 /** A scheduling week starts on Monday. */
