@@ -10,6 +10,7 @@ dist/
 
 # Playwright output
 test-results/
+test-results-acceptance/
 playwright-report/
 
 # Editors and OS
