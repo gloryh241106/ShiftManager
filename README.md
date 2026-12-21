@@ -29,7 +29,7 @@ frontend/               React app (Vite); pages follow the PA3 screen list S-01 
 supabase/migrations/    SQL schema from PA3 Section 5, plus the audit_logs table
 .github/workflows/      CI: lint, unit tests with coverage and build on every pull request
 docs/                   Design, management and AI usage documents
-pa/                     Phase submissions (T06-PA0 to T06-PA4, .docx and .pdf)
+pa/                     Phase submissions (T06-PA0 to T06-PA5, .docx and .pdf)
 ```
 
 ## Run locally
