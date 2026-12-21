@@ -86,7 +86,13 @@ test('TC-101: API P95 is at most 1 s', async ({ browser, request }) => {
     ({ candidates } = await manager('GET', `/coverage/requests/${coverage.request_id}/candidates`));
     if (candidates.length === 0) continue;
     await p95('POST absence', 1000, report);
-    const { version } = await employee('GET', `/roster/updates?weekStart=${WEEK}`);
+    // A version published again without changes needs no acknowledgement, so take a week that asked for one.
+    let version;
+    for (const week of (await employee('GET', '/roster/updates')).weeks) {
+      const shown = await employee('GET', `/roster/updates?weekStart=${week}`);
+      if (['PENDING', 'ACKNOWLEDGED'].includes(shown.acknowledgement?.status)) version = shown.version;
+    }
+    expect(version, 'a week with an acknowledgement').toBeTruthy();
     await p95('POST acknowledgement', 1000, () => employee('POST', `/roster/versions/${version.version_id}/acknowledge`));
     break;
   }
